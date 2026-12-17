@@ -1,0 +1,89 @@
+import { MAX_BOOKING_HOURS, MAX_DAYS_AHEAD, SLOT_MINUTES } from '../config/bookingRules.js';
+import { Booking } from '../models/Booking.js';
+import { ApiError } from '../utils/ApiError.js';
+import { isOnSlotBoundary, slotsBetween, slotStart } from '../utils/slots.js';
+import { findActiveServer } from './serverService.js';
+
+const HOUR_MS = 60 * 60 * 1000;
+const DUPLICATE_KEY = 11000;
+
+// The shape the frontend receives. Expects "user" to be populated. "server" can be either,
+// because Mongoose gives a plain id an _id as well.
+export function formatBooking(booking) {
+  return {
+    id: String(booking._id),
+    serverId: String(booking.server._id),
+    // Populate gives null if the account was deleted from the database. The booking still
+    // holds the server, so show it instead of failing the whole board.
+    user: booking.user
+      ? { id: String(booking.user._id), name: booking.user.name }
+      : { id: null, name: 'Deleted user' },
+    purpose: booking.purpose,
+    start: booking.start,
+    end: booking.end,
+  };
+}
+
+function checkTimes(start, end, now) {
+  if (!isOnSlotBoundary(start) || !isOnSlotBoundary(end)) {
+    throw new ApiError(400, `Bookings start and end on a ${SLOT_MINUTES}-minute mark, such as 2:00 or 2:30.`);
+  }
+  if (end <= start) {
+    throw new ApiError(400, 'The end time must be after the start time.');
+  }
+  if (end - start > MAX_BOOKING_HOURS * HOUR_MS) {
+    throw new ApiError(400, `A booking can last up to ${MAX_BOOKING_HOURS} hours.`);
+  }
+  // At 2:10 you can still book from 2:00, so a free server can be used right away.
+  if (start < slotStart(now)) {
+    throw new ApiError(400, 'The start time has already passed.');
+  }
+  if (start - now > MAX_DAYS_AHEAD * 24 * HOUR_MS) {
+    throw new ApiError(400, `You can book up to ${MAX_DAYS_AHEAD} days ahead.`);
+  }
+}
+
+export async function createBooking({ user, serverId, start, end, purpose }) {
+  checkTimes(start, end, new Date());
+  const server = await findActiveServer(serverId);
+  const slots = slotsBetween(start, end);
+
+  try {
+    // There is no "is it free?" check before this line on purpose. Two requests could
+    // both pass such a check and then both save. The unique index decides instead.
+    const booking = await Booking.create({ server: server._id, user: user._id, purpose, start, end, slots });
+    await booking.populate('user', 'name');
+    return formatBooking(booking);
+  } catch (error) {
+    if (error.code === DUPLICATE_KEY) {
+      throw await slotTakenError(server, slots);
+    }
+    throw error;
+  }
+}
+
+// Looks up who has the server, so the message can say so.
+async function slotTakenError(server, slots) {
+  const conflict = await Booking.findOne({
+    server: server._id,
+    status: 'active',
+    slots: { $in: slots },
+  })
+    .sort({ start: 1 })
+    .populate('user', 'name');
+
+  return new ApiError(
+    409,
+    `${server.name} is already booked for part of that time.`,
+    conflict ? { conflict: formatBooking(conflict) } : undefined
+  );
+}
+
+// The user's bookings that are running now or still to come.
+export async function listUpcomingBookings(user) {
+  const bookings = await Booking.find({ user: user._id, status: 'active', end: { $gt: new Date() } })
+    .sort({ start: 1 })
+    .populate('user', 'name')
+    .populate('server', 'name');
+  return bookings.map((booking) => ({ ...formatBooking(booking), serverName: booking.server.name }));
+}

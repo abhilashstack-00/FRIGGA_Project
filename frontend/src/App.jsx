@@ -1,0 +1,44 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Header } from './components/Header.jsx';
+import { useAuth } from './context/AuthContext.jsx';
+import { AuthPage } from './pages/AuthPage.jsx';
+import { BoardPage } from './pages/BoardPage.jsx';
+import { ServersPage } from './pages/ServersPage.jsx';
+
+export function App() {
+  const { user, isLoading, loadError, reload } = useAuth();
+
+  if (isLoading) return <p className="page-message">Loading…</p>;
+  if (loadError) {
+    return (
+      <div className="page-message">
+        <p role="alert">{loadError}</p>
+        <button type="button" className="button" onClick={reload}>Try again</button>
+      </div>
+    );
+  }
+
+  // The keys make React start with an empty form when switching between the two.
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+        <Route path="*" element={<AuthPage key="login" mode="login" />} />
+      </Routes>
+    );
+  }
+
+  return (
+    <>
+      <Header />
+      <main>
+        <Routes>
+          <Route path="/" element={<BoardPage />} />
+          {/* Hiding the page is only for convenience. The API checks the role itself. */}
+          {user.role === 'admin' && <Route path="/servers" element={<ServersPage />} />}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
