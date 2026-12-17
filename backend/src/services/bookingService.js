@@ -102,5 +102,45 @@ export async function releaseBooking({ bookingId, user }) {
     { $set: { status: 'released', releasedAt: now } },
     { returnDocument: 'after' }
   );
-  if (!booking) throw new ApiError(404, 'Active booking not found or cannot be released.');
+  if (!booking) {
+    const existingBooking = await Booking.findById(bookingId);
+    if (!existingBooking) throw new ApiError(404, 'Booking not found.');
+    if (user.role !== 'admin' && !existingBooking.user.equals(user._id)) {
+      throw new ApiError(403, 'You can only release your own bookings.');
+    }
+    throw new ApiError(409, 'This booking has already been released or has ended.');
+  }
+}
+
+export async function extendBooking({ bookingId, user }) {
+  const booking = await Booking.findById(bookingId).populate('server');
+  if (!booking) throw new ApiError(404, 'Booking not found.');
+  if (user.role !== 'admin' && !booking.user.equals(user._id)) {
+    throw new ApiError(403, 'You can only extend your own bookings.');
+  }
+
+  const now = new Date();
+  if (booking.status !== 'active' || booking.end <= now) {
+    throw new ApiError(409, 'This booking has already been released or has ended.');
+  }
+
+  const nextEnd = new Date(booking.end.getTime() + SLOT_MINUTES * 60 * 1000);
+  if (nextEnd - booking.start > MAX_BOOKING_HOURS * HOUR_MS) {
+    throw new ApiError(400, `A booking can last up to ${MAX_BOOKING_HOURS} hours.`);
+  }
+
+  const nextSlot = booking.end;
+  try {
+    const updated = await Booking.findOneAndUpdate(
+      { _id: bookingId, status: 'active', end: booking.end },
+      { $set: { end: nextEnd }, $push: { slots: nextSlot } },
+      { returnDocument: 'after' }
+    );
+    if (!updated) throw new ApiError(409, 'This booking changed while you were extending it. Please try again.');
+  } catch (error) {
+    if (error.code === DUPLICATE_KEY) {
+      throw await slotTakenError(booking.server, [nextSlot]);
+    }
+    throw error;
+  }
 }

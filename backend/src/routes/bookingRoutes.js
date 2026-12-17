@@ -8,3 +8,4 @@ bookingRoutes.use(requireLogin);
 bookingRoutes.post('/', bookingController.create);
 bookingRoutes.get('/mine', bookingController.listMine);
 bookingRoutes.post('/:id/release', bookingController.release);
+bookingRoutes.post('/:id/extend', bookingController.extend);

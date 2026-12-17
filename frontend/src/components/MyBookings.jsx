@@ -6,7 +6,7 @@ import { formatWhen } from '../utils/time.js';
 export function MyBookings({ board, onReleased }) {
   const [bookings, setBookings] = useState(null);
   const [error, setError] = useState('');
-  const [releasingId, setReleasingId] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -24,16 +24,24 @@ export function MyBookings({ board, onReleased }) {
     };
   }, [board]);
 
-  async function release(bookingId) {
-    setReleasingId(bookingId);
+  async function runBookingAction(booking, action) {
+    setPendingAction({ bookingId: booking.id, action });
     setError('');
     try {
-      await api.releaseBooking(bookingId);
+      if (action === 'release') {
+        await api.releaseBooking(booking.id);
+      } else {
+        await api.extendBooking(booking.id);
+      }
       onReleased();
     } catch (requestError) {
-      setError(requestError.message);
+      const conflict = requestError.details?.conflict;
+      const message = conflict
+        ? `${conflict.user.name} has ${booking.serverName} from ${formatWhen(conflict.start)} to ${formatWhen(conflict.end)}.`
+        : requestError.message;
+      setError(message);
     } finally {
-      setReleasingId(null);
+      setPendingAction(null);
     }
   }
 
@@ -48,14 +56,26 @@ export function MyBookings({ board, onReleased }) {
             <strong>{booking.serverName}</strong>
             <span>{formatWhen(booking.start)} to {formatWhen(booking.end)}</span>
             <span className="quiet">{booking.purpose}</span>
-            <button
-              type="button"
-              className="button"
-              disabled={releasingId !== null}
-              onClick={() => release(booking.id)}
-            >
-              {releasingId === booking.id ? 'Releasing…' : 'Release'}
-            </button>
+            <div className="booking-actions">
+              <button
+                type="button"
+                className="button"
+                disabled={pendingAction !== null}
+                onClick={() => runBookingAction(booking, 'release')}
+              >
+                {pendingAction?.bookingId === booking.id && pendingAction.action === 'release' ? 'Releasing…' : 'Release'}
+              </button>
+              <button
+                type="button"
+                className="button"
+                disabled={pendingAction !== null}
+                onClick={() => runBookingAction(booking, 'extend')}
+              >
+                {pendingAction?.bookingId === booking.id && pendingAction.action === 'extend'
+                  ? 'Adding time…'
+                  : 'Add 30 minutes'}
+              </button>
+            </div>
           </li>
         ))}
       </ul>
