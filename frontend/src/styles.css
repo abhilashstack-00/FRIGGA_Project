@@ -68,6 +68,12 @@ input::placeholder { color: #6d7f79; }
   border-radius: 4px;
 }
 .button:hover:not(:disabled) { background: #10302a; }
+.button-secondary {
+  color: var(--board);
+  background: var(--surface);
+  border: 1px solid var(--board);
+}
+.button-secondary:hover:not(:disabled) { background: var(--page); }
 .link-button {
   min-height: 2.75rem;
   padding: 0 0.3rem;
@@ -193,6 +199,7 @@ input::placeholder { color: #6d7f79; }
 .field-wide { grid-column: 1 / -1; }
 .my-bookings li { display: grid; padding: 0.2rem 0 0.2rem 0.9rem; border-left: 5px solid var(--mine); }
 .my-bookings li + li { margin-top: 1rem; }
+.booking-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
 /* Servers page */
 .servers-page { max-width: 56rem; }
