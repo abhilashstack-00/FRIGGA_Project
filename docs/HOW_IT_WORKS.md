@@ -43,6 +43,16 @@ There is a unique index on `server` + `slots`. MongoDB makes one index entry for
 
 **Why `partialFilterExpression`?** It limits the index to bookings with status `active`. When a booking is marked `released`, its slots leave the index and other people can book them.
 
+## Releasing and extending a booking
+
+Both are in `bookingService.js`, and both change the booking with a single `findOneAndUpdate`. Its filter says what must still be true at that moment.
+
+**Releasing** only matches a booking that is still active and not over. If two release requests arrive together, the first changes the status, so the second matches nothing. Only then does the code look the booking up, to choose the right message: 404 if it doesn't exist, 403 if it belongs to someone else, 409 if it is already released or over.
+
+**Extending** moves the end by 30 minutes and adds one slot. The filter also includes the end time that was just read. If two requests both read 4:00, the first changes it to 4:30 and the second no longer matches, so it gets a 409 instead of overwriting the first. If someone else has the next slot, the unique index refuses the change, exactly as it does for a new booking.
+
+**Why not read the booking, change it and save it?** Someone could release it between the read and the save, and the app would still say it was extended.
+
 ## How a server becomes free by itself
 
 Nothing runs in the background. `backend/src/services/boardService.js` compares each booking with the current time. If a booking's end has passed, it is no longer the current one, so the server shows as free.
@@ -71,7 +81,7 @@ Code anywhere in the backend can `throw new ApiError(409, 'message')`. Express p
 | `pages/BoardPage.jsx` | Holds the chosen server, time and length, and passes them down |
 | `components/Timeline.jsx` | Draws the board. A card's position is its start time as a percentage of the day |
 | `components/BookingForm.jsx` | The form |
-| `components/MyBookings.jsx` | Your upcoming bookings |
+| `components/MyBookings.jsx` | Your upcoming bookings, with the Release and Add 30 minutes buttons |
 | `utils/time.js` | Converts between UTC and your own timezone |
 
 The chosen server and time live in `BoardPage`, not in the form, because both the board (by clicking) and the form (by selecting) can change them. React calls this "lifting state up".
