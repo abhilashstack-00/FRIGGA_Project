@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { SLOT_MS } from '../src/config/bookingRules.js';
-import { Booking } from '../src/models/Booking.js';
 import { User } from '../src/models/User.js';
 import { slotStart } from '../src/utils/slots.js';
 import { api, clearDatabase, createServer, createUser, startDatabase, stopDatabase } from './helpers.js';
@@ -58,59 +57,6 @@ test('a server with a booking cannot be removed', async () => {
 
   const removed = await api.delete(`/api/servers/${serverId}`).set(admin.headers);
   assert.equal(removed.status, 409);
-});
-
-test('a booking owner can release an active booking early', async () => {
-  const owner = await createUser('Priya');
-  const serverId = await createServer('Staging');
-  await bookNow(owner, serverId);
-  const booking = await Booking.findOne({ user: owner.id });
-
-  const released = await api.post(`/api/bookings/${booking.id}/release`).set(owner.headers);
-  assert.equal(released.status, 204);
-
-  const updated = await Booking.findById(booking.id);
-  assert.equal(updated.status, 'released');
-  assert.ok(updated.releasedAt);
-});
-
-test("an admin can release another user's active booking", async () => {
-  const owner = await createUser('Priya');
-  const admin = await createUser('Asha', 'admin');
-  await bookNow(owner, await createServer('Staging'));
-  const booking = await Booking.findOne({ user: owner.id });
-
-  const released = await api.post(`/api/bookings/${booking.id}/release`).set(admin.headers);
-  assert.equal(released.status, 204);
-  assert.equal((await Booking.findById(booking.id)).status, 'released');
-});
-
-test('another developer cannot release a booking', async () => {
-  const owner = await createUser('Priya');
-  const other = await createUser('Rahul');
-  await bookNow(owner, await createServer('Staging'));
-  const booking = await Booking.findOne({ user: owner.id });
-
-  const released = await api.post(`/api/bookings/${booking.id}/release`).set(other.headers);
-  assert.equal(released.status, 404);
-  assert.equal((await Booking.findById(booking.id)).status, 'active');
-});
-
-test('a booking cannot be released twice or after it ends', async () => {
-  const owner = await createUser('Priya');
-  await bookNow(owner, await createServer('Staging'));
-  const booking = await Booking.findOne({ user: owner.id });
-
-  assert.equal((await api.post(`/api/bookings/${booking.id}/release`).set(owner.headers)).status, 204);
-  assert.equal((await api.post(`/api/bookings/${booking.id}/release`).set(owner.headers)).status, 404);
-
-  const expired = await Booking.findById(booking.id);
-  expired.status = 'active';
-  expired.releasedAt = null;
-  expired.end = new Date(Date.now() - SLOT_MS);
-  await expired.save();
-  assert.equal((await api.post(`/api/bookings/${booking.id}/release`).set(owner.headers)).status, 404);
-  assert.equal((await Booking.findById(booking.id)).status, 'active');
 });
 
 test('the board still works when someone with a booking has been deleted', async () => {

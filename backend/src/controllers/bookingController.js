@@ -24,3 +24,11 @@ export async function release(req, res) {
   });
   res.status(204).end();
 }
+
+export async function extend(req, res) {
+  await bookingService.extendBooking({
+    bookingId: readId(req.params.id, 'Booking'),
+    user: req.user,
+  });
+  res.status(204).end();
+}
