@@ -4,13 +4,21 @@ Book time on your team's shared test servers.
 
 Teams often share a few test servers. Two people deploy to the same one, overwrite each other's work, and nobody knows who is using what. EnvBook shows who has each server and until when, and makes sure two people can't book the same time.
 
+![The board, with each server's bookings on a timeline, the booking form and the user's own bookings](docs/screenshots/board.png)
+
 ## Features
 
 - **Live board:** every server on a timeline, with who has it and when it's free. It refreshes every 30 seconds.
 - **Booking by time:** pick a slot on the board or in the form, from 30 minutes to 12 hours, up to 14 days ahead.
 - **No double bookings:** overlaps are refused by the database, even when two requests arrive at the same moment. The message says who has the server.
 - **Automatic release:** a server is free again as soon as its booking ends.
+- **Release early:** finished sooner? Give the server back, and someone else can book the rest of the time.
+- **Extend:** add 30 minutes to a booking, as long as nobody has the server next and it stays within 12 hours.
 - **Roles:** developers book servers, and admins also add and remove them.
+
+When the time is taken, the app says who has the server and until when:
+
+![The booking form refusing a time, with the message "Priya has Staging from 10:00 am to 12:30 pm. Pick another time or server."](docs/screenshots/conflict.png)
 
 ## Technologies
 
@@ -86,6 +94,8 @@ Every route except health, register and login needs an `Authorization: Bearer <t
 | `GET /api/board?from=&to=` | Logged in | Every server's status and bookings |
 | `POST /api/bookings` | Logged in | Books a server |
 | `GET /api/bookings/mine` | Logged in | Your upcoming bookings |
+| `POST /api/bookings/:id/release` | Owner or admin | Ends a booking early |
+| `POST /api/bookings/:id/extend` | Owner or admin | Adds 30 minutes to a booking |
 | `POST /api/servers` | Admin | Adds a server |
 | `DELETE /api/servers/:id` | Admin | Removes a server with no upcoming bookings |
 
@@ -102,6 +112,44 @@ Errors look like `{ "message": "..." }` with a matching status: 400 for bad inpu
 - The login token is kept in `localStorage`, so a script injected into the page could read it.
 - If an admin removes a server at the exact moment someone books it, the booking can be saved on the removed server.
 
-## AI tools
+## AI development experience
 
-The base of this app was built with Claude Code: the project setup, models, login, booking rules, board, the first tests and these docs. Claude Code also wrote the task list and starting prompts for the Code0 work.
+I used two AI tools on this project.
+
+- **Claude Code** built the base: the project setup, models, login, booking rules, board, first tests and these docs. It also wrote the starting prompts for Code0, reviewed Code0's plans and ran the checks listed below.
+- **Code0** built the features on top: releasing a booking, extending it, and the tests for both.
+
+I used Code0 in Planned mode. It writes a plan first and can't change any code until I approve it. The plan also lists the only commands it may run, which here were the backend tests and the frontend build.
+
+### Five tasks done with Code0
+
+**1. Understanding the project**
+- **How it helped:** it read the repository and summed up the stack, the roles and how overlapping bookings are stopped.
+- **Checked:** its summary against the code. It was right apart from one detail: it said Node.js 22, but the project accepts 22 or newer.
+- **Outcome:** Code0 had the right picture of the project before it changed anything.
+
+![Code0's summary of the project](docs/screenshots/code0-explains-the-project.jpg)
+
+**2. Releasing a booking early**
+- **How it helped:** it added the endpoint, the Release button and four tests, following the existing structure.
+- **Checked:** releasing in the app, releasing as another user, and several releases sent at the same moment. Only one ever succeeded.
+- **Outcome:** it worked, but every failure gave the same vague message, "Active booking not found or cannot be released", and nothing tested two releases at once. That led to task 3.
+
+**3. Clearer errors and a test for simultaneous releases**
+- **How it helped:** it split the vague message into three clear ones (404, 403 and 409), moved the tests to their own file and added the missing ones.
+- **Checked:** that the new test can fail. With the single database update replaced by "read, then save" in a temporary copy, it did.
+- **Outcome:** people are told what went wrong, and the test guards against a real bug.
+
+![Code0 after finishing the release improvements](docs/screenshots/code0-release-improvements.jpg)
+
+**4. Extending a booking**
+- **How it helped:** it added the endpoint, the button and six tests. The database decides whether the next half hour is free, just as it does for a new booking.
+- **Checked:** five extend requests sent together, 25 times over, and extending into someone else's booking.
+- **Outcome:** the rules were right and all 27 tests passed, but the Release and Add 30 minutes buttons touched and looked the same, because Code0 had used a style that didn't exist. Only looking at the page showed it.
+
+**5. Fixing the buttons and testing the overlap rule**
+- **How it helped:** it separated the buttons and added four tests, including 20 people booking overlapping times at the same moment.
+- **Checked:** the layout on desktop and phone, and that the tests fail without the unique index. With it turned off, 3 of the 31 tests failed.
+- **Outcome:** the most important rule in the app is now covered by tests.
+
+![Code0's plan for the overlap tests, waiting for approval](docs/screenshots/code0-overlap-plan.jpg)
