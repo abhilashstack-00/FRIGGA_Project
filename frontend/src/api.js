@@ -1,0 +1,67 @@
+// Every request to the backend goes through this file.
+
+const BASE_URL = import.meta.env.VITE_API_URL || '';
+const TOKEN_KEY = 'envbook-token';
+
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+class RequestError extends Error {
+  constructor(status, message, details) {
+    super(message);
+    this.status = status;
+    this.details = details;
+  }
+}
+
+// AuthContext sets this, so an expired login sends the user back to the login page.
+let onLoggedOut = () => {};
+export function setLoggedOutHandler(handler) {
+  onLoggedOut = handler;
+}
+
+async function request(path, { method = 'GET', body } = {}) {
+  const token = tokenStore.get();
+  let response;
+  try {
+    response = await fetch(`${BASE_URL}/api${path}`, {
+      method,
+      headers: {
+        ...(body && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: body && JSON.stringify(body),
+    });
+  } catch {
+    throw new RequestError(0, "Can't reach the server. Check your connection and try again.");
+  }
+
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => null);
+  if (response.ok && data) return data;
+
+  if (response.status === 401 && token) onLoggedOut();
+  throw new RequestError(
+    response.status,
+    data?.message ?? "The server didn't answer properly. Try again in a moment.",
+    data?.details
+  );
+}
+
+export const api = {
+  register: (details) => request('/auth/register', { method: 'POST', body: details }),
+  login: (details) => request('/auth/login', { method: 'POST', body: details }),
+  me: () => request('/auth/me'),
+
+  board: (from, to) =>
+    request(`/board?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`),
+
+  myBookings: () => request('/bookings/mine'),
+  createBooking: (booking) => request('/bookings', { method: 'POST', body: booking }),
+
+  addServer: (server) => request('/servers', { method: 'POST', body: server }),
+  removeServer: (id) => request(`/servers/${id}`, { method: 'DELETE' }),
+};
