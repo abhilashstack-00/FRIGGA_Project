@@ -16,3 +16,11 @@ export async function create(req, res) {
 export async function listMine(req, res) {
   res.json({ bookings: await bookingService.listUpcomingBookings(req.user) });
 }
+
+export async function release(req, res) {
+  await bookingService.releaseBooking({
+    bookingId: readId(req.params.id, 'Booking'),
+    user: req.user,
+  });
+  res.status(204).end();
+}

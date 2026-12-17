@@ -87,3 +87,20 @@ export async function listUpcomingBookings(user) {
     .populate('server', 'name');
   return bookings.map((booking) => ({ ...formatBooking(booking), serverName: booking.server.name }));
 }
+
+export async function releaseBooking({ bookingId, user }) {
+  const now = new Date();
+  const filter = {
+    _id: bookingId,
+    status: 'active',
+    end: { $gt: now },
+  };
+  if (user.role !== 'admin') filter.user = user._id;
+
+  const booking = await Booking.findOneAndUpdate(
+    filter,
+    { $set: { status: 'released', releasedAt: now } },
+    { returnDocument: 'after' }
+  );
+  if (!booking) throw new ApiError(404, 'Active booking not found or cannot be released.');
+}

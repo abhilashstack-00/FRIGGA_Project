@@ -124,7 +124,7 @@ export function BoardPage() {
             onDone={refresh}
           />
         )}
-        <MyBookings board={board} />
+        <MyBookings board={board} onReleased={refresh} />
       </div>
     </div>
   );

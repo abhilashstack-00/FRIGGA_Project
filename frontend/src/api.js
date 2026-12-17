@@ -61,6 +61,7 @@ export const api = {
 
   myBookings: () => request('/bookings/mine'),
   createBooking: (booking) => request('/bookings', { method: 'POST', body: booking }),
+  releaseBooking: (id) => request(`/bookings/${id}/release`, { method: 'POST' }),
 
   addServer: (server) => request('/servers', { method: 'POST', body: server }),
   removeServer: (id) => request(`/servers/${id}`, { method: 'DELETE' }),

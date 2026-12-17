@@ -7,3 +7,4 @@ export const bookingRoutes = Router();
 bookingRoutes.use(requireLogin);
 bookingRoutes.post('/', bookingController.create);
 bookingRoutes.get('/mine', bookingController.listMine);
+bookingRoutes.post('/:id/release', bookingController.release);

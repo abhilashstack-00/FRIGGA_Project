@@ -3,9 +3,10 @@ import { api } from '../api.js';
 import { formatWhen } from '../utils/time.js';
 
 // "board" is only used as a signal: whenever the board reloads, this list does too.
-export function MyBookings({ board }) {
+export function MyBookings({ board, onReleased }) {
   const [bookings, setBookings] = useState(null);
   const [error, setError] = useState('');
+  const [releasingId, setReleasingId] = useState(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -23,6 +24,19 @@ export function MyBookings({ board }) {
     };
   }, [board]);
 
+  async function release(bookingId) {
+    setReleasingId(bookingId);
+    setError('');
+    try {
+      await api.releaseBooking(bookingId);
+      onReleased();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setReleasingId(null);
+    }
+  }
+
   return (
     <section className="my-bookings">
       <h2>Your bookings</h2>
@@ -34,6 +48,14 @@ export function MyBookings({ board }) {
             <strong>{booking.serverName}</strong>
             <span>{formatWhen(booking.start)} to {formatWhen(booking.end)}</span>
             <span className="quiet">{booking.purpose}</span>
+            <button
+              type="button"
+              className="button"
+              disabled={releasingId !== null}
+              onClick={() => release(booking.id)}
+            >
+              {releasingId === booking.id ? 'Releasing…' : 'Release'}
+            </button>
           </li>
         ))}
       </ul>
