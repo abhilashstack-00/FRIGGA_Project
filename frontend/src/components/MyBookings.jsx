@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { formatWhen } from '../utils/time.js';
 
 // "board" is only used as a signal: whenever the board reloads, this list does too.
-export function MyBookings({ board, onReleased }) {
+export function MyBookings({ board, onChanged }) {
   const [bookings, setBookings] = useState(null);
   const [error, setError] = useState('');
   const [pendingAction, setPendingAction] = useState(null);
@@ -33,7 +33,7 @@ export function MyBookings({ board, onReleased }) {
       } else {
         await api.extendBooking(booking.id);
       }
-      onReleased();
+      onChanged();
     } catch (requestError) {
       const conflict = requestError.details?.conflict;
       const message = conflict
@@ -59,7 +59,7 @@ export function MyBookings({ board, onReleased }) {
             <div className="booking-actions">
               <button
                 type="button"
-                className="button"
+                className="button button-secondary"
                 disabled={pendingAction !== null}
                 onClick={() => runBookingAction(booking, 'release')}
               >

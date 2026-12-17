@@ -190,3 +190,71 @@ test('concurrent extension requests grow the booking once per success', async ()
   assert.equal(updated.end.getTime(), booking.end.getTime() + successes * SLOT_MS);
   assert.equal(updated.slots.length, 2 + successes);
 });
+
+test('a partially overlapping booking is refused with the current booking owner', async () => {
+  const owner = await createUser('Priya');
+  const other = await createUser('Rahul');
+  const serverId = await createServer('Staging');
+  const existing = await createBooking(owner, serverId);
+
+  const response = await api.post('/api/bookings').set(other.headers).send({
+    serverId,
+    start: new Date(existing.start.getTime() + SLOT_MS),
+    end: new Date(existing.end.getTime() + SLOT_MS),
+    purpose: 'Partial overlap',
+  });
+  assert.equal(response.status, 409);
+  assert.equal(response.body.details.conflict.user.name, 'Priya');
+});
+
+test('back-to-back bookings are allowed', async () => {
+  const firstUser = await createUser('Priya');
+  const secondUser = await createUser('Rahul');
+  const serverId = await createServer('Staging');
+  const first = await createBooking(firstUser, serverId);
+
+  const second = await api.post('/api/bookings').set(secondUser.headers).send({
+    serverId,
+    start: first.end,
+    end: new Date(first.end.getTime() + 2 * SLOT_MS),
+    purpose: 'Back to back',
+  });
+  assert.equal(second.status, 201);
+});
+
+test('the same time can be booked on different servers', async () => {
+  const firstUser = await createUser('Priya');
+  const secondUser = await createUser('Rahul');
+  const firstServer = await createServer('Staging');
+  const secondServer = await createServer('QA');
+  const first = await createBooking(firstUser, firstServer);
+
+  const second = await api.post('/api/bookings').set(secondUser.headers).send({
+    serverId: secondServer,
+    start: first.start,
+    end: first.end,
+    purpose: 'Other server',
+  });
+  assert.equal(second.status, 201);
+});
+
+test('20 concurrent bookings sharing one slot create exactly one booking', async () => {
+  const users = await Promise.all(
+    Array.from({ length: 20 }, (_, index) => createUser(`Developer${index}`))
+  );
+  const serverId = await createServer('Staging');
+  const sharedSlot = new Date(slotStart(new Date()).getTime() + 30 * SLOT_MS);
+
+  const results = await Promise.all(users.map((user, index) => {
+    const start = new Date(sharedSlot.getTime() - index * SLOT_MS);
+    const end = new Date(sharedSlot.getTime() + (20 - index) * SLOT_MS);
+    return api.post('/api/bookings').set(user.headers).send({
+      serverId,
+      start,
+      end,
+      purpose: `Concurrent ${index}`,
+    });
+  }));
+  assert.equal(results.filter((result) => result.status === 201).length, 1);
+  assert.equal(results.filter((result) => result.status === 409).length, 19);
+});
