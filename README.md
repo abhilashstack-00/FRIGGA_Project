@@ -153,3 +153,8 @@ I used Code0 in Planned mode. It writes a plan first and can't change any code u
 - **Outcome:** the most important rule in the app is now covered by tests.
 
 ![Code0's plan for the overlap tests, waiting for approval](docs/screenshots/code0-overlap-plan.jpg)
+
+### What I verified myself
+
+- **Using the app:** I tried it with its demo data. Booking worked, and it answered quickly when two people wanted the same slot a few seconds apart.
+- **Two people at the same moment:** that made me ask what happens when nobody is first. With Claude Code's help, the unique index was turned off and 20 people booked overlapping times together. All 20 got the slot. With the index back on, only one does, so it's the database that prevents double bookings, not a check in the code.
