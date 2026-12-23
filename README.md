@@ -2,6 +2,8 @@
 
 Book time on your team's shared test servers.
 
+**Website:** [envbook.onrender.com](https://envbook.onrender.com). It needs about a minute to start if nobody has used it for a while.
+
 Teams often share a few test servers. Two people deploy to the same one, overwrite each other's work, and nobody knows who is using what. EnvBook shows who has each server and until when, and makes sure two people can't book the same time.
 
 ![The board, with each server's bookings on a timeline, the booking form and the user's own bookings](docs/screenshots/board.png)
