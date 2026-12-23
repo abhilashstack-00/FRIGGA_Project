@@ -8,6 +8,10 @@ if (isProduction) {
   if (missing.length > 0) {
     throw new Error(`Missing environment variables: ${missing.join(', ')}`);
   }
+  // Nobody can guess a long key, so wrong ones don't need a limit like the one on logins.
+  if (process.env.DEPLOY_KEY && process.env.DEPLOY_KEY.length < 32) {
+    throw new Error('DEPLOY_KEY must have at least 32 characters.');
+  }
 }
 
 export const env = {
@@ -16,4 +20,7 @@ export const env = {
   // In development a random secret is fine. It only means a restart logs everyone out.
   jwtSecret: process.env.JWT_SECRET || randomBytes(32).toString('hex'),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  // Pipelines send this key with every deploy check. Production has no default, because
+  // anyone can read this one. Until a key is set there, every deploy check is refused.
+  deployKey: process.env.DEPLOY_KEY || (isProduction ? null : 'demo-deploy-key'),
 };

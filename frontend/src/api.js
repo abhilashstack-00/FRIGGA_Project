@@ -55,6 +55,7 @@ export const api = {
   register: (details) => request('/auth/register', { method: 'POST', body: details }),
   login: (details) => request('/auth/login', { method: 'POST', body: details }),
   me: () => request('/auth/me'),
+  saveGithubUsername: (githubUsername) => request('/auth/me', { method: 'PATCH', body: { githubUsername } }),
 
   board: (from, to) =>
     request(`/board?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`),
@@ -63,6 +64,14 @@ export const api = {
   createBooking: (booking) => request('/bookings', { method: 'POST', body: booking }),
   releaseBooking: (id) => request(`/bookings/${id}/release`, { method: 'POST' }),
   extendBooking: (id) => request(`/bookings/${id}/extend`, { method: 'POST' }),
+
+  suggestions: ({ purpose, minutes, from, to }) =>
+    request(`/suggestions?${new URLSearchParams({ purpose, minutes, from: from.toISOString(), to: to.toISOString() })}`),
+
+  usage: () => request('/reports/usage'),
+
+  log: (before) => request(`/log?${new URLSearchParams(before && { before })}`),
+  checkLog: (fingerprint) => request(`/log/check?${new URLSearchParams(fingerprint && { fingerprint })}`),
 
   addServer: (server) => request('/servers', { method: 'POST', body: server }),
   removeServer: (id) => request(`/servers/${id}`, { method: 'DELETE' }),

@@ -2,6 +2,7 @@ import { MAX_BOOKING_HOURS, MAX_DAYS_AHEAD, SLOT_MINUTES } from '../config/booki
 import { Booking } from '../models/Booking.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isOnSlotBoundary, slotsBetween, slotStart } from '../utils/slots.js';
+import { record } from './logService.js';
 import { findActiveServer } from './serverService.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -53,17 +54,18 @@ export async function createBooking({ user, serverId, start, end, purpose }) {
     // both pass such a check and then both save. The unique index decides instead.
     const booking = await Booking.create({ server: server._id, user: user._id, purpose, start, end, slots });
     await booking.populate('user', 'name');
+    await record('booked', { person: user.name, server: server.name, start, end, purpose });
     return formatBooking(booking);
   } catch (error) {
     if (error.code === DUPLICATE_KEY) {
-      throw await slotTakenError(server, slots);
+      throw await slotTakenError({ user, server, start, end, purpose, slots });
     }
     throw error;
   }
 }
 
-// Looks up who has the server, so the message can say so.
-async function slotTakenError(server, slots) {
+// Looks up who has the server, so the message and the log can say so.
+async function slotTakenError({ user, server, start, end, purpose, slots }) {
   const conflict = await Booking.findOne({
     server: server._id,
     status: 'active',
@@ -71,12 +73,24 @@ async function slotTakenError(server, slots) {
   })
     .sort({ start: 1 })
     .populate('user', 'name');
+  const details = conflict ? { conflict: formatBooking(conflict) } : undefined;
 
-  return new ApiError(
-    409,
-    `${server.name} is already booked for part of that time.`,
-    conflict ? { conflict: formatBooking(conflict) } : undefined
-  );
+  await record('refused', {
+    person: user.name, server: server.name, start, end, purpose,
+    otherPerson: details ? otherThan(user, details.conflict.user) : null,
+  });
+  return new ApiError(409, `${server.name} is already booked for part of that time.`, details);
+}
+
+// The log names a second person only if someone else was involved.
+const otherThan = (user, person) => (person.id === user.id ? null : person.name);
+
+function recordChange(action, booking, user) {
+  const { user: owner, start, end, purpose } = formatBooking(booking);
+  return record(action, {
+    person: user.name, server: booking.server.name, start, end, purpose,
+    otherPerson: otherThan(user, owner),
+  });
 }
 
 // The user's bookings that are running now or still to come.
@@ -101,7 +115,9 @@ export async function releaseBooking({ bookingId, user }) {
     filter,
     { $set: { status: 'released', releasedAt: now } },
     { returnDocument: 'after' }
-  );
+  )
+    .populate('user', 'name')
+    .populate('server', 'name');
   if (!booking) {
     const existingBooking = await Booking.findById(bookingId);
     if (!existingBooking) throw new ApiError(404, 'Booking not found.');
@@ -110,6 +126,7 @@ export async function releaseBooking({ bookingId, user }) {
     }
     throw new ApiError(409, 'This booking has already been released or has ended.');
   }
+  await recordChange('released', booking, user);
 }
 
 export async function extendBooking({ bookingId, user }) {
@@ -135,11 +152,16 @@ export async function extendBooking({ bookingId, user }) {
       { _id: bookingId, status: 'active', end: booking.end },
       { $set: { end: nextEnd }, $push: { slots: nextSlot } },
       { returnDocument: 'after' }
-    );
+    )
+      .populate('user', 'name')
+      .populate('server', 'name');
     if (!updated) throw new ApiError(409, 'This booking changed while you were extending it. Please try again.');
+    await recordChange('extended', updated, user);
   } catch (error) {
     if (error.code === DUPLICATE_KEY) {
-      throw await slotTakenError(booking.server, [nextSlot]);
+      throw await slotTakenError({
+        user, server: booking.server, start: nextSlot, end: nextEnd, purpose: booking.purpose, slots: [nextSlot],
+      });
     }
     throw error;
   }

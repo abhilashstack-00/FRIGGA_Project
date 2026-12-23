@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import {
-  formatDay, formatLength, formatTime, formatWhen, MAX_BOOKING_HOURS, SLOT_MINUTES,
+  dayRange, formatDay, formatLength, formatTime, formatWhen, MAX_BOOKING_HOURS, SLOT_MINUTES, toDay,
 } from '../utils/time.js';
+import { SlotSuggestions } from './SlotSuggestions.jsx';
 
 const LENGTHS = Array.from(
   { length: (MAX_BOOKING_HOURS * 60) / SLOT_MINUTES },
@@ -15,12 +16,38 @@ export function BookingForm({ servers, times, selection, onChange, onDone }) {
   const [purpose, setPurpose] = useState('');
   const [message, setMessage] = useState(null); // { type: 'error' | 'success', text }
   const [isSaving, setIsSaving] = useState(false);
+  const [found, setFound] = useState(null); // { question, suggestions }
+  const [isSearching, setIsSearching] = useState(false);
+
+  // Suggestions are only shown while they answer what the form asks now.
+  const question = `${toDay(start)} ${minutes} ${purpose}`;
 
   // A message is about one server and time, so clear it when either changes.
   useEffect(() => setMessage(null), [server.id, start.getTime(), minutes]);
 
+  async function suggest(event) {
+    // Shows the browser's own message if the purpose is still empty, because the finder needs it.
+    if (!event.currentTarget.form.reportValidity()) return;
+    setIsSearching(true);
+    setMessage(null);
+    try {
+      const { suggestions } = await api.suggestions({ purpose, minutes, from: start, to: dayRange(toDay(start)).to });
+      setFound({ question, suggestions });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message });
+    } finally {
+      setIsSearching(false);
+    }
+  }
+
+  function pick(suggestion) {
+    onChange({ serverId: suggestion.server.id, start: new Date(suggestion.start).getTime() });
+    setFound(null);
+  }
+
   async function submit(event) {
     event.preventDefault();
+    setFound(null);
     // Keep this choice on screen. Otherwise the form moves on to the next free server as
     // soon as this one is booked, and the message below is cleared with it.
     onChange({ serverId: server.id, start: start.getTime() });
@@ -84,9 +111,15 @@ export function BookingForm({ servers, times, selection, onChange, onDone }) {
           />
         </label>
       </div>
-      <button className="button" disabled={isSaving}>
-        {isSaving ? 'Booking…' : `Book ${server.name} until ${formatWhen(end, start)}`}
-      </button>
+      <div className="booking-actions">
+        <button className="button" disabled={isSaving}>
+          {isSaving ? 'Booking…' : `Book ${server.name} until ${formatWhen(end, start)}`}
+        </button>
+        <button type="button" className="button button-secondary" disabled={isSearching} onClick={suggest}>
+          {isSearching ? 'Looking…' : `Suggest a slot from ${formatTime(start)}`}
+        </button>
+      </div>
+      {found?.question === question && <SlotSuggestions suggestions={found.suggestions} onPick={pick} />}
       <p className={`form-message ${message?.type ?? ''}`} role={message?.type === 'error' ? 'alert' : 'status'}>
         {message?.text}
       </p>

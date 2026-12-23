@@ -7,7 +7,13 @@ import { ApiError } from '../utils/ApiError.js';
 const DUPLICATE_KEY = 11000;
 
 export function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    githubUsername: user.githubUsername ?? '',
+  };
 }
 
 function createToken(user) {
@@ -36,6 +42,20 @@ export async function login({ email, password }) {
     throw new ApiError(401, 'Email or password is incorrect.');
   }
   return { token: createToken(user), user: publicUser(user) };
+}
+
+// An empty username removes it.
+export async function setGithubUsername(user, githubUsername) {
+  user.githubUsername = githubUsername || undefined;
+  try {
+    await user.save();
+  } catch (error) {
+    if (error.code === DUPLICATE_KEY) {
+      throw new ApiError(409, 'Someone else already uses this GitHub username.');
+    }
+    throw error;
+  }
+  return publicUser(user);
 }
 
 export async function findUserByToken(token) {

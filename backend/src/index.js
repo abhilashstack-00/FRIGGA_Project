@@ -8,9 +8,9 @@ async function start() {
     console.log('Connected to MongoDB.');
   } else {
     // Only reachable in development: env.js refuses to start production without MONGO_URI.
-    const { startMemoryDatabase } = await import('./config/memoryDatabase.js');
+    const { DEMO_DATABASE_PORT, startMemoryDatabase } = await import('./config/memoryDatabase.js');
     const { addDemoData } = await import('./seed/demoData.js');
-    const memoryServer = await startMemoryDatabase();
+    const memoryServer = await startMemoryDatabase(DEMO_DATABASE_PORT);
     await connectDatabase(memoryServer.getUri('envbook'));
     await addDemoData();
     console.log('No MONGO_URI set: using an in-memory MongoDB with demo data.');

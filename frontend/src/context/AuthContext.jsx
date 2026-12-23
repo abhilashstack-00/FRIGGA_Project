@@ -50,6 +50,7 @@ export function AuthProvider({ children }) {
     logout,
     login: async (details) => saveSession(await api.login(details)),
     register: async (details) => saveSession(await api.register(details)),
+    saveGithubUsername: async (username) => setUser((await api.saveGithubUsername(username)).user),
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

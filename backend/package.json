@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "create-admin": "node --env-file-if-exists=.env src/seed/createAdmin.js",
+    "demo-tamper": "node src/seed/demoTamper.js",
     "pretest": "node test/prepare.js",
     "test": "node --test \"test/**/*.test.js\""
   },

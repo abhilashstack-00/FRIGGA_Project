@@ -1,4 +1,5 @@
 import { findUserByToken } from '../services/authService.js';
+import { isDeployKey } from '../services/deployService.js';
 import { ApiError } from '../utils/ApiError.js';
 
 // Reads the token, loads the user and puts them on req.user.
@@ -13,5 +14,14 @@ export async function requireLogin(req, res, next) {
 
 export function requireAdmin(req, res, next) {
   if (req.user.role !== 'admin') throw new ApiError(403, 'Only admins can do this.');
+  next();
+}
+
+// A pipeline has no account. It sends the deploy key in place of a login token.
+export function requireDeployKey(req, res, next) {
+  const [scheme, key] = (req.get('Authorization') || '').split(' ');
+  if (scheme !== 'Bearer' || !key || !isDeployKey(key)) {
+    throw new ApiError(401, 'The deploy key is missing or wrong.');
+  }
   next();
 }

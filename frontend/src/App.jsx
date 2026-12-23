@@ -1,9 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Header } from './components/Header.jsx';
 import { useAuth } from './context/AuthContext.jsx';
+import { AccountPage } from './pages/AccountPage.jsx';
+import { ActivityPage } from './pages/ActivityPage.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
 import { BoardPage } from './pages/BoardPage.jsx';
 import { ServersPage } from './pages/ServersPage.jsx';
+import { UsagePage } from './pages/UsagePage.jsx';
 
 export function App() {
   const { user, isLoading, loadError, reload } = useAuth();
@@ -34,6 +37,9 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={<BoardPage />} />
+          <Route path="/usage" element={<UsagePage />} />
+          <Route path="/activity" element={<ActivityPage />} />
+          <Route path="/account" element={<AccountPage />} />
           {/* Hiding the page is only for convenience. The API checks the role itself. */}
           {user.role === 'admin' && <Route path="/servers" element={<ServersPage />} />}
           <Route path="*" element={<Navigate to="/" replace />} />

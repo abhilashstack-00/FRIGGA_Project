@@ -32,6 +32,15 @@ export function readTime(value, label) {
   return time;
 }
 
+// For numbers in the address, which arrive as text.
+export function readNumber(value, label, { min, max = Number.MAX_SAFE_INTEGER }) {
+  const number = typeof value === 'string' && value !== '' ? Number(value) : NaN;
+  if (!Number.isInteger(number) || number < min || number > max) {
+    throw new ApiError(400, `${label} is not a valid number.`);
+  }
+  return number;
+}
+
 export function readId(value, label) {
   if (!mongoose.isObjectIdOrHexString(value)) {
     throw new ApiError(400, `${label} is not a valid id.`);

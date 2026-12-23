@@ -13,6 +13,8 @@ const bookingSchema = new mongoose.Schema(
     // "released" means the server was given back before the booking ended.
     status: { type: String, enum: ['active', 'released'], default: 'active' },
     releasedAt: { type: Date, default: null },
+    // Only on the made-up bookings of the demo, so the usage page can say that they are.
+    isSample: { type: Boolean },
   },
   { timestamps: true }
 );
@@ -27,5 +29,8 @@ bookingSchema.index(
 
 // Makes the live board's query fast.
 bookingSchema.index({ status: 1, end: 1 });
+
+// Finds the last 28 days for the usage page and the slot finder.
+bookingSchema.index({ start: 1 });
 
 export const Booking = mongoose.model('Booking', bookingSchema);

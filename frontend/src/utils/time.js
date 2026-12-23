@@ -23,6 +23,18 @@ export function dayRange(day) {
   return { from: new Date(`${day}T00:00`), to: new Date(`${addDays(day, 1)}T00:00`) };
 }
 
+// The API counts usage in the 48 half hours of a UTC day. This adds them up to the 24 hours of
+// the user's own day. Midnight in UTC is 5:30 am in Hyderabad, so it counts towards 5 am.
+export function toLocalHours(halfHours) {
+  const hours = new Array(24).fill(0);
+  halfHours.forEach((used, index) => {
+    const time = new Date();
+    time.setUTCHours(0, index * SLOT_MINUTES, 0, 0);
+    hours[time.getHours()] += used;
+  });
+  return hours;
+}
+
 export function addMinutes(date, minutes) {
   return new Date(date.getTime() + minutes * MINUTE_MS);
 }
@@ -39,6 +51,11 @@ export function startTimes(day, now) {
 
 export function formatTime(value) {
   return new Date(value).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+}
+
+// The name of an hour, from 0 to 24: 14 gives "2 pm".
+export function formatHour(hour) {
+  return new Date(2026, 0, 1, hour).toLocaleTimeString('en-IN', { hour: 'numeric', hour12: true });
 }
 
 export function formatDay(value) {

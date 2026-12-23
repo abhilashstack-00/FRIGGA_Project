@@ -32,6 +32,15 @@ export async function login(req, res) {
   res.json(await authService.login({ email: readEmail(email), password }));
 }
 
+// GitHub allows letters, digits and hyphens. Company accounts can have an underscore.
+export async function updateMe(req, res) {
+  const { githubUsername } = req.body ?? {};
+  if (typeof githubUsername !== 'string' || !/^\s*[\w-]{0,39}\s*$/.test(githubUsername)) {
+    throw new ApiError(400, "That doesn't look like a GitHub username.");
+  }
+  res.json({ user: await authService.setGithubUsername(req.user, githubUsername.trim()) });
+}
+
 export function me(req, res) {
   res.json({ user: authService.publicUser(req.user) });
 }
