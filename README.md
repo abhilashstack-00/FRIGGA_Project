@@ -111,6 +111,16 @@ This changes a name in an old entry, directly in the demo database. **Check the 
 3. Fill in the three `ADMIN_` values and run `npm run create-admin`.
 4. To use the deploy check, set `DEPLOY_KEY` to at least 32 random characters.
 
+### Put it online
+
+[render.yaml](render.yaml) tells [Render](https://render.com) how to run EnvBook on its free plan. One service builds the website and serves it together with the API, so both have the same address.
+
+1. In MongoDB Atlas, create a database user for EnvBook and copy the connection string. Add the database name `envbook` after the `/`.
+2. In Render, choose **New**, then **Blueprint**, and pick this repository. Paste the connection string as `MONGO_URI`. Render makes up `JWT_SECRET` and `DEPLOY_KEY` itself.
+3. Sign up on the site. Every new account is a developer, so change your `role` to `admin` in the `users` collection. Then add your servers.
+
+The free plan stops the service after 15 minutes without visitors. The next visit starts it again, which takes about a minute.
+
 ### Run the tests
 
 ```bash

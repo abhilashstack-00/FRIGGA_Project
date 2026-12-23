@@ -1,0 +1,22 @@
+# Puts EnvBook online on Render: https://render.com/docs/blueprint-spec
+# One service builds the website and serves it together with the API.
+services:
+  - type: web
+    name: envbook
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix frontend && npm run build --prefix frontend && npm ci --omit=dev --prefix backend
+    startCommand: CLIENT_URL=$RENDER_EXTERNAL_URL npm start --prefix backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.18.0
+      # The address of the MongoDB database. Render asks for it, so it is never in GitHub.
+      - key: MONGO_URI
+        sync: false
+      # Render makes a long random value for each of these.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEPLOY_KEY
+        generateValue: true

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import { env } from './config/env.js';
@@ -10,6 +12,9 @@ import { logRoutes } from './routes/logRoutes.js';
 import { reportRoutes } from './routes/reportRoutes.js';
 import { serverRoutes } from './routes/serverRoutes.js';
 import { suggestionRoutes } from './routes/suggestionRoutes.js';
+
+// The finished website. This folder only exists after "npm run build" in the frontend.
+const website = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
 
 // The app is kept apart from index.js so tests can use it without opening a port.
 export const app = express();
@@ -27,6 +32,15 @@ app.use('/api/log', logRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/servers', serverRoutes);
 app.use('/api/suggestions', suggestionRoutes);
+app.use('/api', notFound);
+
+// Online, the backend also serves the website, so both have one address.
+// In development Vite does that.
+if (existsSync(website)) {
+  app.use(express.static(website));
+  // React Router picks the page, so every other address gets the same file.
+  app.get('/{*page}', (req, res) => res.sendFile('index.html', { root: website }));
+}
 
 app.use(notFound);
 app.use(handleError);

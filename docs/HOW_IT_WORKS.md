@@ -164,3 +164,5 @@ Code anywhere in the backend can `throw new ApiError(409, 'message')`. Express p
 | `utils/time.js` | Converts between UTC and your own timezone |
 
 The chosen server and time live in `BoardPage`, not in the form, because both the board (by clicking) and the form (by selecting) can change them. React calls this "lifting state up".
+
+In development, Vite serves the website and passes every `/api` request on to the backend. Online, the backend serves the finished website itself (`app.js`), so both have one address and one service to run.
