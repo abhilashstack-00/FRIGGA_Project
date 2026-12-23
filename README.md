@@ -14,11 +14,25 @@ Teams often share a few test servers. Two people deploy to the same one, overwri
 - **Automatic release:** a server is free again as soon as its booking ends.
 - **Release early:** finished sooner? Give the server back, and someone else can book the rest of the time.
 - **Extend:** add 30 minutes to a booking, as long as nobody has the server next and it stays within 12 hours.
+- **Slot suggestions:** say what you need a server for, and EnvBook suggests up to three servers, each with a score and the reasons for it.
+- **Deploy check:** one command in your pipeline stops a deployment unless the person who started it has the server booked.
+- **Usage page:** the last 28 days in numbers: hours used per server, busy hours, hours given back early and clashes stopped.
+- **Activity log:** every booking, refusal, change and deploy check is recorded, and one button shows whether an old entry was edited or removed.
 - **Roles:** developers book servers, and admins also add and remove them.
 
 When the time is taken, the app says who has the server and until when:
 
-![The booking form refusing a time, with the message "Priya has Staging from 10:00 am to 12:30 pm. Pick another time or server."](docs/screenshots/conflict.png)
+![The booking form refusing a time, with the message "Priya has Staging from 9:30 am to 12:00 pm. Pick another time or server."](docs/screenshots/conflict.png)
+
+The slot finder weighs four things: how long you wait, how well the server suits the work, how much it is used and how long it stays free after you:
+
+![Three suggestions for a release check. Staging comes first with a score of 65, although it is free only after 1 hour 30 minutes](docs/screenshots/suggestions.png)
+
+If someone edits an old entry in the log, the check finds it. Here one was changed directly in the database:
+
+![The activity page saying that the log is broken at entry 5, with that entry marked in red](docs/screenshots/activity.png)
+
+![The usage page with sample data, a bar for each server and a column for each hour of the day](docs/screenshots/usage.png)
 
 ## Technologies
 
@@ -68,11 +82,34 @@ npm run dev
 
 Open http://localhost:5173. The demo accounts are in `backend/src/seed/demoData.js`, or you can create your own.
 
+### Try the deploy check
+
+With the backend running, open a third terminal in the main folder. In the demo data Priya has Staging right now, so the first command is allowed and the second is stopped:
+
+```bash
+node deploy-check.mjs Staging priya@example.com
+node deploy-check.mjs Staging rahul@example.com
+```
+
+[docs/deploy-example.yml](docs/deploy-example.yml) shows it in a GitHub pipeline. For that, EnvBook has to be online with a `DEPLOY_KEY`, and people add their GitHub username on the Account page.
+
+### Try to cheat the activity log
+
+With the backend running on its demo data:
+
+```bash
+cd backend
+npm run demo-tamper
+```
+
+This changes a name in an old entry, directly in the demo database. **Check the log** on the Activity page then finds it. Run the command again to put the name back.
+
 ### Use a real MongoDB
 
 1. In `backend`, copy `.env.example` to `.env`.
 2. Set `MONGO_URI`, for example to a free MongoDB Atlas database, and set `JWT_SECRET` to a long random value.
 3. Fill in the three `ADMIN_` values and run `npm run create-admin`.
+4. To use the deploy check, set `DEPLOY_KEY` to at least 32 random characters.
 
 ### Run the tests
 
@@ -83,7 +120,7 @@ npm test
 
 ## API
 
-Every route except health, register and login needs an `Authorization: Bearer <token>` header.
+Every route except health, register and login needs an `Authorization: Bearer <token>` header. The deploy check takes the deploy key in place of the token.
 
 | Method and path | Who | What it does |
 |---|---|---|
@@ -91,11 +128,17 @@ Every route except health, register and login needs an `Authorization: Bearer <t
 | `POST /api/auth/register` | Anyone | Creates a developer account |
 | `POST /api/auth/login` | Anyone | Returns a token |
 | `GET /api/auth/me` | Logged in | The current user |
+| `PATCH /api/auth/me` | Logged in | Saves your GitHub username |
 | `GET /api/board?from=&to=` | Logged in | Every server's status and bookings |
 | `POST /api/bookings` | Logged in | Books a server |
 | `GET /api/bookings/mine` | Logged in | Your upcoming bookings |
 | `POST /api/bookings/:id/release` | Owner or admin | Ends a booking early |
 | `POST /api/bookings/:id/extend` | Owner or admin | Adds 30 minutes to a booking |
+| `GET /api/suggestions?purpose=&minutes=&from=&to=` | Logged in | The best free slots for a purpose |
+| `POST /api/deploy-checks` | Deploy key | Says whether a person may deploy to a server now |
+| `GET /api/reports/usage` | Logged in | The numbers on the usage page |
+| `GET /api/log?before=` | Logged in | The activity log, newest first |
+| `GET /api/log/check?fingerprint=` | Logged in | Checks that no log entry was changed or removed |
 | `POST /api/servers` | Admin | Adds a server |
 | `DELETE /api/servers/:id` | Admin | Removes a server with no upcoming bookings |
 
@@ -103,7 +146,10 @@ Errors look like `{ "message": "..." }` with a matching status: 400 for bad inpu
 
 ## Known limitations
 
-- EnvBook records who has a server. It doesn't connect to the servers or block deployments.
+- The deploy check only works in a pipeline that runs it. Someone can still copy files to the server by hand, or take the check out of the pipeline.
+- All pipelines share one deploy key, and EnvBook doesn't check that a GitHub username is really yours.
+- The slot finder compares words, not meaning. "Load run" and "stress test" are different work to it. The weights are our own choice. It only looks at the day shown on the board.
+- Someone who can write to the database could rewrite the whole log. Only a fingerprint that was saved somewhere else shows this.
 - The board can be up to 30 seconds behind.
 - Bookings start and end on the hour or half hour. Timezones with a 15 or 45 minute offset, such as Nepal's, don't line up with this.
 - Anyone with the link can sign up and book, and there is no cap on bookings per person. A real team would need an invite code or single sign-on.

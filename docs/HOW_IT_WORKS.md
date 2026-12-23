@@ -4,7 +4,7 @@ Read this with the code open next to it. It takes the files in the order that ma
 
 ## The app in one paragraph
 
-A team shares a few test servers. EnvBook shows who has each one and lets people book time on them. The React frontend asks the Express API for the board every 30 seconds. The API reads and writes MongoDB, and MongoDB itself refuses any booking that overlaps another.
+A team shares a few test servers. EnvBook shows who has each one and lets people book time on them. The React frontend asks the Express API for the board every 30 seconds. The API reads and writes MongoDB, and MongoDB itself refuses any booking that overlaps another. On top of that, EnvBook suggests slots, stops deployments by people who don't have the server, and keeps a log of everything that happens.
 
 ## What happens when you click "Book"
 
@@ -53,6 +53,81 @@ Both are in `bookingService.js`, and both change the booking with a single `find
 
 **Why not read the booking, change it and save it?** Someone could release it between the read and the save, and the app would still say it was extended.
 
+## How the deploy check works
+
+A pipeline is a list of steps that a tool such as GitHub Actions runs to put new code on a server. If a step ends with an error, the steps after it don't run. EnvBook uses that.
+
+1. The pipeline runs `deploy-check.mjs` with the name of the server, before the step that deploys.
+2. The script sends `POST /api/deploy-checks` with the server, the person and the deploy key. On GitHub, the person is whoever started the pipeline.
+3. `deployService.js` looks for a booking on that server that is running now. If it belongs to that person, the answer is 200. If someone else has the server, or nobody booked it, the answer is 409.
+4. For anything but a 200, the script prints the reason and ends with exit code 1. That stops the pipeline.
+
+**Why a key and not a login?** A pipeline isn't a person, so it has no password. It sends a secret key that only EnvBook and the pipeline know. The key opens nothing except this one check.
+
+**What if EnvBook is down?** Then the script stops the deployment. It can't know who has the server, and letting everyone through would be a guess.
+
+## How a slot is suggested
+
+Open `backend/src/services/suggestionService.js`. For each server it takes the first free time that is long enough, up to the end of the day on the board. Then it looks at four things:
+
+| What | Weight | As good as it gets | As bad as it gets |
+|---|---|---|---|
+| Wait until it is free | 0.35 | None | 4 hours or more |
+| Fit: how often its past bookings use the words of your purpose | 0.35 | Half of them or more | None |
+| Hours it was used in the last 28 days | 0.15 | 0 | 160 or more |
+| Free time after you | 0.15 | 4 hours or more | None |
+
+`utils/topsis.js` turns the four into one score with a method called TOPSIS. It imagines a perfect server and a hopeless one, and measures how far the real server is from each:
+
+```
+score = distance to the hopeless one / (distance to the perfect one + distance to the hopeless one)
+```
+
+This is what the demo data gives for "Payment page release check", 1 hour, when Priya has Staging for another 90 minutes:
+
+| Server | Wait | Fit | Hours used | Free after | Score |
+|---|---|---|---|---|---|
+| Staging | 90 min | 0.53 | 117.5 | 0 | 65 |
+| QA 2 | 0 | 0.09 | 68 | 4 hours or more | 57 |
+| QA 1 | 0 | 0.08 | 104 | 0 | 51 |
+| Load test | 150 min | 0 | 43 | 4 hours or more | 35 |
+
+Staging wins although it isn't free yet, because release checks are what people use it for.
+
+**Is this AI?** No. It is a formula with fixed weights. The same input always gives the same answer, and you can work it out by hand.
+
+**Why fixed limits?** The textbook version of TOPSIS compares the options only with each other. Then a wait of 30 minutes can count as much as one of 8 hours, if it is the longest in the list. Adding a server can also change the order of the others, which is known as rank reversal. With fixed limits, a server's score depends only on that server.
+
+**Does a suggestion reserve the slot?** No. Someone else can book it first, and then the unique index refuses you as usual.
+
+## How the activity log notices a change
+
+Open `backend/src/services/logService.js`. Every action adds one entry, such as "Priya booked Staging". Each entry also stores two hashes. A hash is a short code worked out from a text, and changing one letter gives a completely different code.
+
+```
+entry 4: text, previous hash, hash of all this  -> e004...
+entry 5: text, e004...,       hash of all this  -> abb1...
+entry 6: text, abb1...,       hash of all this  -> 2ba3...
+```
+
+If someone changes the text of entry 5, its hash no longer fits. If they also change that hash, it no longer matches the one stored in entry 6. `checkLog` works out every hash again and reports the first entry that doesn't fit. A missing number shows that an entry was removed.
+
+**What if someone rewrites everything from entry 5 on?** Then all the hashes fit again. The same goes for removing only the newest entries. That is why the Activity page shows the newest fingerprint, which is the first 16 characters of the hash. If you wrote it down earlier, the check looks for it, and in a rewritten log it is gone.
+
+**Is it a blockchain?** It uses the same idea of linking entries by their hashes. In a blockchain, many computers also keep copies and agree on them. Here one database holds the only copy.
+
+**Why are entries written one at a time?** Each one needs the hash of the entry before it. If two copies of the API write at once, the unique index on `number` refuses one of them, and it tries again.
+
+## Where the usage numbers come from
+
+`backend/src/services/usageService.js` reads the bookings that started in the last 28 days and counts their half-hour slots. Slots after an early release don't count as used. They are the hours given back.
+
+Clashes come from the activity log: bookings and deployments that were refused because someone else had the server. If the same person tries the same thing five times, that is one clash.
+
+The API adds up usage in UTC, and the browser turns it into your own time.
+
+The demo creates four weeks of made-up bookings, marked with `isSample`. As long as there are any, the page says that it shows sample data. Clashes are never made up.
+
 ## How a server becomes free by itself
 
 Nothing runs in the background. `backend/src/services/boardService.js` compares each booking with the current time. If a booking's end has passed, it is no longer the current one, so the server shows as free.
@@ -80,8 +155,12 @@ Code anywhere in the backend can `throw new ApiError(409, 'message')`. Express p
 | `hooks/useBoard.js` | Loads the board, then reloads it every 30 seconds |
 | `pages/BoardPage.jsx` | Holds the chosen server, time and length, and passes them down |
 | `components/Timeline.jsx` | Draws the board. A card's position is its start time as a percentage of the day |
-| `components/BookingForm.jsx` | The form |
+| `components/BookingForm.jsx` | The form, with the button that asks for suggestions |
+| `components/SlotSuggestions.jsx` | The suggested servers, with a reason for each part of the score |
 | `components/MyBookings.jsx` | Your upcoming bookings, with the Release and Add 30 minutes buttons |
+| `pages/UsagePage.jsx` | The numbers and the two charts, which are plain HTML and CSS |
+| `pages/ActivityPage.jsx` | The log and its check |
+| `pages/AccountPage.jsx` | Your GitHub username, for the deploy check |
 | `utils/time.js` | Converts between UTC and your own timezone |
 
 The chosen server and time live in `BoardPage`, not in the form, because both the board (by clicking) and the form (by selecting) can change them. React calls this "lifting state up".
