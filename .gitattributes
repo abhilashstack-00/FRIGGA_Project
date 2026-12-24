@@ -1,0 +1,2 @@
+# Linux runs these files, and it cannot read Windows line endings.
+login-guard/** text eol=lf

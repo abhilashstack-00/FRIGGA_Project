@@ -55,7 +55,7 @@ export const api = {
   register: (details) => request('/auth/register', { method: 'POST', body: details }),
   login: (details) => request('/auth/login', { method: 'POST', body: details }),
   me: () => request('/auth/me'),
-  saveGithubUsername: (githubUsername) => request('/auth/me', { method: 'PATCH', body: { githubUsername } }),
+  saveAccount: (changes) => request('/auth/me', { method: 'PATCH', body: changes }),
 
   board: (from, to) =>
     request(`/board?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`),
@@ -75,4 +75,11 @@ export const api = {
 
   addServer: (server) => request('/servers', { method: 'POST', body: server }),
   removeServer: (id) => request(`/servers/${id}`, { method: 'DELETE' }),
+  createAccessKey: (id) => request(`/servers/${id}/access-key`, { method: 'POST' }),
+
+  users: () => request('/users'),
+  saveServerAccount: (id, serverAccount) => request(`/users/${id}`, { method: 'PATCH', body: { serverAccount } }),
+  invites: () => request('/invites'),
+  createInvite: (name) => request('/invites', { method: 'POST', body: { name } }),
+  cancelInvite: (id) => request(`/invites/${id}`, { method: 'DELETE' }),
 };

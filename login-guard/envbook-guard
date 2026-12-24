@@ -1,0 +1,43 @@
+#!/bin/bash
+# The EnvBook login guard. It runs on a test server and lets in only the person who has that
+# server booked right now.
+#
+#   envbook-guard login ACCOUNT    SSH runs this at every login. Prints the key that may log in.
+#   envbook-guard close-sessions   Runs every minute as root. Ends sessions of everyone else.
+
+# Holds ENVBOOK_URL and ENVBOOK_SERVER_KEY. Only root and the guard can read it.
+. /etc/envbook-guard.conf
+
+# Prints "priya ssh-ed25519 AAAA..." or "nobody". Anything else, such as an error page, is no
+# answer. The key goes in through standard input, because other people on the server can see
+# the arguments of every command.
+ask_envbook() {
+  local answer
+  answer=$(curl --silent --fail --max-time 10 --header @- "$ENVBOOK_URL/api/server-access" \
+    <<< "Authorization: Bearer $ENVBOOK_SERVER_KEY") || return 1
+  [[ $answer =~ ^(nobody|[a-z_][a-z0-9_-]*\ [a-z0-9@.-]+\ [A-Za-z0-9+/=]+)$ ]] || return 1
+  echo "$answer"
+}
+
+if ! answer=$(ask_envbook); then
+  # No answer means no new logins. Sessions that are open stay open, so an outage of EnvBook
+  # doesn't throw anyone out in the middle of their work.
+  echo "EnvBook at $ENVBOOK_URL gave no clear answer." >&2
+  exit 1
+fi
+read -r allowed key <<< "$answer"
+
+case $1 in
+  login)
+    if [[ $2 == "$allowed" ]]; then echo "$key"; fi
+    ;;
+  close-sessions)
+    # Everything the person left running ends too. Otherwise it could go on working on the
+    # server while someone else has it.
+    for account in $(getent group envbook | cut -d: -f4 | tr ',' ' '); do
+      if [[ $account != "$allowed" && $account != root ]] && pkill -KILL -u "$account"; then
+        echo "Ended the sessions of $account."
+      fi
+    done
+    ;;
+esac

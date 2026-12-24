@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
+import { findInvite } from './inviteService.js';
 
 const DUPLICATE_KEY = 11000;
 
@@ -13,6 +14,8 @@ export function publicUser(user) {
     email: user.email,
     role: user.role,
     githubUsername: user.githubUsername ?? '',
+    serverAccount: user.serverAccount ?? '',
+    sshKey: user.sshKey ?? '',
   };
 }
 
@@ -20,14 +23,20 @@ function createToken(user) {
   return jwt.sign({ sub: user.id }, env.jwtSecret, { algorithm: 'HS256', expiresIn: '7d' });
 }
 
-export async function register({ name, email, password }) {
+const inviteError = () => new ApiError(403, "This invite link doesn't work any more. Ask an admin for a new one.");
+
+export async function register({ name, email, password, inviteToken }) {
+  // Before the slow password hash, so strangers can't keep the server busy with sign-ups.
+  const invite = await findInvite(inviteToken);
+  if (!invite) throw inviteError();
   const passwordHash = await bcrypt.hash(password, 10);
   try {
     // The role is never taken from the request, so nobody can sign up as an admin.
-    const user = await User.create({ name, email, passwordHash });
+    const user = await User.create({ name, email, passwordHash, invite: invite._id });
     return { token: createToken(user), user: publicUser(user) };
   } catch (error) {
     if (error.code === DUPLICATE_KEY) {
+      if (error.keyPattern.invite) throw inviteError();
       throw new ApiError(409, 'An account with this email already exists. Log in instead.');
     }
     throw error;
@@ -44,9 +53,10 @@ export async function login({ email, password }) {
   return { token: createToken(user), user: publicUser(user) };
 }
 
-// An empty username removes it.
-export async function setGithubUsername(user, githubUsername) {
-  user.githubUsername = githubUsername || undefined;
+// Saves the fields that are given. An empty one is removed.
+export async function updateAccount(user, { githubUsername, sshKey }) {
+  if (githubUsername !== undefined) user.githubUsername = githubUsername || undefined;
+  if (sshKey !== undefined) user.sshKey = sshKey || undefined;
   try {
     await user.save();
   } catch (error) {

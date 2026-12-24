@@ -8,10 +8,13 @@ import { authRoutes } from './routes/authRoutes.js';
 import { boardRoutes } from './routes/boardRoutes.js';
 import { bookingRoutes } from './routes/bookingRoutes.js';
 import { deployRoutes } from './routes/deployRoutes.js';
+import { inviteRoutes } from './routes/inviteRoutes.js';
 import { logRoutes } from './routes/logRoutes.js';
 import { reportRoutes } from './routes/reportRoutes.js';
+import { serverAccessRoutes } from './routes/serverAccessRoutes.js';
 import { serverRoutes } from './routes/serverRoutes.js';
 import { suggestionRoutes } from './routes/suggestionRoutes.js';
+import { userRoutes } from './routes/userRoutes.js';
 
 // The finished website. This folder only exists after "npm run build" in the frontend.
 const website = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
@@ -28,10 +31,13 @@ app.use('/api/auth', authRoutes);
 app.use('/api/board', boardRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/deploy-checks', deployRoutes);
+app.use('/api/invites', inviteRoutes);
 app.use('/api/log', logRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/server-access', serverAccessRoutes);
 app.use('/api/servers', serverRoutes);
 app.use('/api/suggestions', suggestionRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api', notFound);
 
 // Online, the backend also serves the website, so both have one address.

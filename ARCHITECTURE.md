@@ -10,6 +10,8 @@ flowchart LR
   website -->|"login token"| api["API<br/>Node.js and Express"]
   pipeline(["Deployment pipeline"]) --> script["deploy-check.mjs"]
   script -->|"deploy key"| api
+  testserver(["Test server"]) --> guard["envbook-guard"]
+  guard -->|"server key"| api
   api --> database[("MongoDB")]
 ```
 
@@ -19,8 +21,9 @@ flowchart LR
 | API | `backend/src` | Checks who is asking, applies the rules, and reads and writes the data |
 | Database | MongoDB | Stores the data and refuses bookings that overlap |
 | Deploy check | `deploy-check.mjs` | Runs in a team's pipeline and asks the API whether a person may deploy |
+| Login guard | `login-guard` | Runs on a test server and asks the API who may log in |
 
-EnvBook never connects to the test servers. To EnvBook, a server is a name with a timetable. The deploy check works because the pipeline asks before it deploys.
+EnvBook never connects to the test servers. To EnvBook, a server is a name with a timetable. The deploy check works because the pipeline asks before it deploys, and the login guard because the server asks at every login.
 
 ## Inside the API
 
@@ -39,17 +42,27 @@ A request passes through these layers from top to bottom.
 erDiagram
   USER ||--o{ BOOKING : makes
   SERVER ||--o{ BOOKING : has
+  INVITE ||--o| USER : "lets in"
   USER {
     string name
     string email
     string passwordHash
     string role
     string githubUsername
+    string serverAccount
+    string sshKey
+    ObjectId invite
   }
   SERVER {
     string name
     string description
     boolean isActive
+    string accessKeyHash
+  }
+  INVITE {
+    string name
+    string tokenHash
+    Date expiresAt
   }
   BOOKING {
     ObjectId server
@@ -80,7 +93,7 @@ A booking stores the start of every half hour it covers. 2:00 to 3:30 becomes `[
 
 A log entry isn't linked to the user or the server. It copies their names, so it still says the same thing after a server has been removed.
 
-MongoDB gives every collection an index on `_id`. EnvBook adds eight more:
+MongoDB gives every collection an index on `_id`. EnvBook adds twelve more:
 
 | Collection | Index | What it is for |
 |---|---|---|
@@ -89,21 +102,25 @@ MongoDB gives every collection an index on `_id`. EnvBook adds eight more:
 | `bookings` | `start` | Finds the last 28 days |
 | `users` | `email`, unique | One account per email |
 | `users` | `githubUsername`, unique if there is one | Two people can't use the same GitHub username |
+| `users` | `invite`, unique if there is one | An invite link makes one account, even if two people use it at the same moment |
+| `users` | `serverAccount`, unique if there is one | Two people can't share an account on the servers |
+| `invites` | `tokenHash`, unique | Finds the invite that belongs to a link |
+| `invites` | `expiresAt` | MongoDB deletes invites once they have expired |
 | `testservers` | `name`, unique for servers that aren't removed | Two servers can't have the same name. "Staging" and "staging" count as the same |
 | `logentries` | `number`, unique | Two entries can't take the same place in the log |
 | `logentries` | `action` and `at` | Counts clashes without reading the whole log |
 
 ## API
 
-Every route except health, register and login needs an `Authorization: Bearer <token>` header. The deploy check takes the deploy key in place of the token.
+Every route except health, register and login needs an `Authorization: Bearer <token>` header. The deploy check takes the deploy key in place of the token, and the login guard takes the server's login key.
 
 | Method and path | Who | What it does |
 |---|---|---|
 | `GET /api/health` | Anyone | Shows the API is running |
-| `POST /api/auth/register` | Anyone | Creates a developer account |
+| `POST /api/auth/register` | Anyone with an invite link | Creates a developer account |
 | `POST /api/auth/login` | Anyone | Returns a token |
 | `GET /api/auth/me` | Logged in | The current user |
-| `PATCH /api/auth/me` | Logged in | Saves your GitHub username |
+| `PATCH /api/auth/me` | Logged in | Saves your GitHub username and SSH key |
 | `GET /api/board?from=&to=` | Logged in | Every server's status and bookings |
 | `POST /api/bookings` | Logged in | Books a server |
 | `GET /api/bookings/mine` | Logged in | Your upcoming bookings |
@@ -116,6 +133,13 @@ Every route except health, register and login needs an `Authorization: Bearer <t
 | `GET /api/log/check?fingerprint=` | Logged in | Checks that no log entry was changed or removed |
 | `POST /api/servers` | Admin | Adds a server |
 | `DELETE /api/servers/:id` | Admin | Removes a server with no upcoming bookings |
+| `POST /api/servers/:id/access-key` | Admin | Makes a new login key for the server and shows it once |
+| `GET /api/server-access` | Server's login key | Says in plain text who may log in to that server now |
+| `GET /api/users` | Admin | Everyone with an account |
+| `PATCH /api/users/:id` | Admin | Sets a person's account name on the servers |
+| `GET /api/invites` | Admin | The invites that still work |
+| `POST /api/invites` | Admin | Makes an invite link and shows it once |
+| `DELETE /api/invites/:id` | Admin | Cancels an invite |
 
 Errors look like `{ "message": "..." }` with a matching status: 400 for bad input, 401 not logged in, 403 not allowed, 404 not found, 409 conflict, 429 too many failed logins, 500 a problem on the server. If someone else has the server, `details.conflict` says who and until when.
 
@@ -139,6 +163,7 @@ Errors look like `{ "message": "..." }` with a matching status: 400 for bad inpu
 | The database stops later | Requests fail after about 5 seconds with a general message. The details are only printed on the server |
 | An entry can't be added to the log | The booking stays, and the server prints which action is missing |
 | EnvBook doesn't answer a pipeline | The deploy check stops the deployment |
+| EnvBook doesn't answer a test server | The login guard refuses new logins. Open sessions stay open, and an admin can still log in |
 | The API restarts | The count of failed logins starts again. On a laptop without a `JWT_SECRET`, everyone also has to log in again |
 | Two copies of the API run for a moment, as they can during an update | The unique indexes still allow one booking per slot and one log entry per number |
 

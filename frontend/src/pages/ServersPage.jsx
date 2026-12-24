@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import { CopyField } from '../components/CopyField.jsx';
 import { useBoard } from '../hooks/useBoard.js';
 import { toDay } from '../utils/time.js';
 
@@ -7,6 +8,8 @@ export function ServersPage() {
   const { board, error: loadError, refresh } = useBoard(toDay(new Date()));
   const [form, setForm] = useState({ name: '', description: '' });
   const [message, setMessage] = useState(null); // { type: 'error' | 'success', text }
+
+  const [newKey, setNewKey] = useState(null); // { server, accessKey }
 
   const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
 
@@ -29,6 +32,12 @@ export function ServersPage() {
     event.preventDefault();
     const added = await run(() => api.addServer(form), `Added ${form.name}.`);
     if (added) setForm({ name: '', description: '' });
+  }
+
+  function makeKey(server) {
+    if (window.confirm(`Make a login key for ${server.name}? If it already has one, that one stops working.`)) {
+      run(async () => setNewKey({ server, ...(await api.createAccessKey(server.id)) }), `Made a key for ${server.name}.`);
+    }
   }
 
   function remove(server) {
@@ -57,6 +66,12 @@ export function ServersPage() {
         <p className={`form-message ${message?.type ?? ''}`} role={message?.type === 'error' ? 'alert' : 'status'}>
           {message?.text}
         </p>
+        {newKey && (
+          <section className="shown-once">
+            <CopyField key={newKey.accessKey} label={`Login key of ${newKey.server.name}`} value={newKey.accessKey} />
+            <p className="quiet">You only see it now. The login guard asks for it when you install it on the server.</p>
+          </section>
+        )}
         {loadError && <p className="form-message error" role="alert">{loadError}</p>}
         {board?.servers.length === 0 && <p className="quiet">No servers yet. Add the first one above.</p>}
         <ul className="server-list">
@@ -66,9 +81,14 @@ export function ServersPage() {
                 <strong>{server.name}</strong>
                 <span className="quiet">{server.description}</span>
               </div>
-              <button type="button" className="link-button" onClick={() => remove(server)} aria-label={`Remove ${server.name}`}>
-                Remove
-              </button>
+              <span>
+                <button type="button" className="link-button" onClick={() => makeKey(server)} aria-label={`Make a login key for ${server.name}`}>
+                  Login key
+                </button>
+                <button type="button" className="link-button" onClick={() => remove(server)} aria-label={`Remove ${server.name}`}>
+                  Remove
+                </button>
+              </span>
             </li>
           ))}
         </ul>

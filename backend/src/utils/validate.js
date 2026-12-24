@@ -41,6 +41,32 @@ export function readNumber(value, label, { min, max = Number.MAX_SAFE_INTEGER })
   return number;
 }
 
+const SSH_KEY_TYPES = [
+  'ssh-ed25519', 'ssh-rsa',
+  'ecdsa-sha2-nistp256', 'ecdsa-sha2-nistp384', 'ecdsa-sha2-nistp521',
+  'sk-ssh-ed25519@openssh.com', 'sk-ecdsa-sha2-nistp256@openssh.com',
+];
+
+// Accepts one public key, as in a .pub file, and drops the comment at its end. The result goes
+// into the SSH settings of a server, where a second line would be a second key and words in
+// front of the key would be options. So only the type and the key itself are kept.
+export function readSshKey(value) {
+  // An empty text removes the key, so anything that isn't text must not count as empty.
+  if (value === '') return '';
+  const text = readText(value, 'SSH key', { max: 4000 });
+  if (text.includes('PRIVATE KEY')) {
+    throw new ApiError(400, 'That is your private key. Never share it. Paste the one from the file that ends in .pub.');
+  }
+  const [type, key = ''] = text.split(' ');
+  const bytes = Buffer.from(key, 'base64');
+  // The key repeats its own type, after 4 bytes that hold the length of that name.
+  const isReal = SSH_KEY_TYPES.includes(type) && bytes.toString('latin1', 4, 4 + type.length) === type;
+  if (!isReal || bytes.toString('base64') !== key || /[\r\n]/.test(text)) {
+    throw new ApiError(400, "That doesn't look like a public SSH key. It is one line and starts with a word like ssh-ed25519.");
+  }
+  return `${type} ${key}`;
+}
+
 export function readId(value, label) {
   if (!mongoose.isObjectIdOrHexString(value)) {
     throw new ApiError(400, `${label} is not a valid id.`);

@@ -51,7 +51,7 @@ These were measured on 24 December 2026, on a laptop with an Intel Core i5-10200
 
 ### Do the tests notice a mistake?
 
-All 59 automated tests pass. To see whether they would notice a mistake, eight rules were broken on purpose, one at a time. At least one test failed each time.
+The project had 59 automated tests when this was measured, and all passed. To see whether they would notice a mistake, eight rules were broken on purpose, one at a time. At least one test failed each time.
 
 | Broken rule | Failed tests |
 |---|---|

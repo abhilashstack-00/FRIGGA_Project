@@ -66,6 +66,21 @@ A pipeline is a list of steps that a tool such as GitHub Actions runs to put new
 
 **What if EnvBook is down?** Then the script stops the deployment. It can't know who has the server, and letting everyone through would be a guess.
 
+## How the login guard works
+
+The deploy check only covers pipelines. The login guard covers people who log in to a test server with SSH. It runs on that server, and [its own page](../login-guard/README.md) shows how to install it.
+
+1. SSH has a setting, `AuthorizedKeysCommand`, for a program that says which key may open an account. The guard is that program.
+2. The guard sends `GET /api/server-access` with the server's login key. `requireServerKey` finds out from the key which server is asking.
+3. `serverAccessService.js` looks for the booking that is running now, and answers with that person's account name and public SSH key, or with `nobody`.
+4. If the account is a different one, the guard prints no key, and SSH refuses the login.
+
+**Why does each server have its own key?** If one is stolen, it only shows who has that one server. Only its hash is stored, so the database doesn't give any key away.
+
+**Why does the guard also run every minute?** SSH only asks at the login. Someone who is already in would otherwise stay after their booking ends.
+
+**Why the word `nobody`, and not an empty answer?** An empty page could also be a mistake somewhere on the way. The guard only ends sessions when EnvBook clearly said who may stay.
+
 ## How a slot is suggested
 
 Open `backend/src/services/suggestionService.js`. For each server it takes the first free time that is long enough, up to the end of the day on the board. Then it looks at four things:
@@ -143,6 +158,8 @@ After 10 failed logins, an account is locked for 15 minutes (`middleware/limitLo
 
 Sign-up ignores any `role` in the request, so nobody can make themselves an admin.
 
+**Why can't just anyone sign up?** An admin makes an invite link on the People page. Its token comes after a `#`, which browsers never send to a server, so it doesn't end up in any log on the way. The database only keeps the token's hash. Each account stores the invite it came from, and a unique index on that field makes a link work once, in the same way as the one that stops double bookings.
+
 ## How errors work
 
 Code anywhere in the backend can `throw new ApiError(409, 'message')`. Express passes it to `handleError` in `middleware/errors.js`, which turns it into a JSON reply. Unexpected errors are logged and the user sees a general message, so no internal details leak out.
@@ -160,7 +177,8 @@ Code anywhere in the backend can `throw new ApiError(409, 'message')`. Express p
 | `components/MyBookings.jsx` | Your upcoming bookings, with the Release and Add 30 minutes buttons |
 | `pages/UsagePage.jsx` | The numbers and the two charts, which are plain HTML and CSS |
 | `pages/ActivityPage.jsx` | The log and its check |
-| `pages/AccountPage.jsx` | Your GitHub username, for the deploy check |
+| `pages/AccountPage.jsx` | Your GitHub username for the deploy check, and your SSH key for the login guard |
+| `pages/PeoplePage.jsx` | For admins: invite links, and each person's account name on the servers |
 | `utils/time.js` | Converts between UTC and your own timezone |
 
 The chosen server and time live in `BoardPage`, not in the form, because both the board (by clicking) and the form (by selecting) can change them. React calls this "lifting state up".

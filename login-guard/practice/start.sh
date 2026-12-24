@@ -1,0 +1,7 @@
+#!/bin/bash
+# Installs the guard, then does by hand what systemd does on a real server.
+set -e
+printf '%s\n%s\n' "$ENVBOOK_URL" "$ENVBOOK_SERVER_KEY" | bash /guard/install.sh
+/usr/sbin/sshd
+echo 'The practice server is ready.'
+while sleep 60; do envbook-guard close-sessions || true; done

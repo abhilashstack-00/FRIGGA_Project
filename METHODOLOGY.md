@@ -16,8 +16,10 @@ EnvBook has to handle these cases. Each one has at least one automated test in `
 | The slot finder suggests a time that the booking rules don't allow | It uses the same limits as a booking. If someone else takes the slot first, the booking is refused as usual | `suggestions.test.js` |
 | Someone guesses a password | The account is locked for 15 minutes after 10 wrong tries | `auth.test.js` |
 | Someone tries to sign up as an admin | The role in the request is ignored | `auth.test.js` |
+| Several people use one invite link at the same moment | The database accepts one account and refuses the others | `invites.test.js` |
+| Someone logs in to a server that another person has | EnvBook gives the server only the key of the person with the booking | `serverAccess.test.js` |
 
-Some cases stay open. Someone can still copy files to a server by hand, for example. The README lists the [known limitations](README.md#known-limitations).
+Some cases stay open. Someone with full control of a server can remove the login guard, for example. The README lists the [known limitations](README.md#known-limitations).
 
 ## How the methods were chosen
 

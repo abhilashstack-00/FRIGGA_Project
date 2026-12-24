@@ -18,9 +18,11 @@ Teams often share a few test servers. Two people deploy to the same one, overwri
 - **Extend:** add 30 minutes to a booking, as long as nobody has the server next and it stays within 12 hours.
 - **Slot suggestions:** say what you need a server for, and EnvBook suggests up to three servers, each with a score and the reasons for it.
 - **Deploy check:** one command in your pipeline stops a deployment unless the person who started it has the server booked.
+- **Login guard:** on a Linux test server, only the person who has it booked can log in with SSH. See [login-guard](login-guard/README.md).
 - **Usage page:** the last 28 days in numbers: hours used per server, busy hours, hours given back early and clashes stopped.
 - **Activity log:** every booking, refusal, change and deploy check is recorded, and one button shows whether an old entry was edited or removed.
-- **Roles:** developers book servers, and admins also add and remove them.
+- **Invite links:** only people an admin has invited can create an account. Each link works once, for 7 days.
+- **Roles:** developers book servers. Admins also add and remove them, and invite people.
 
 When the time is taken, the app says who has the server and until when:
 
@@ -61,10 +63,11 @@ The idea grew out of my [restaurant reservation project](https://github.com/abhi
 | [PROTOCOL.md](PROTOCOL.md) | How can I repeat the tests? |
 | [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md) | What have others written, what did the tests show, and what is still unknown? |
 | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | What does the code do, file by file? |
+| [login-guard/README.md](login-guard/README.md) | How do I install the login guard, and what can't it do? |
 
 ## Test results
 
-All 59 automated tests pass. In ten rounds, 20 people sent overlapping bookings at the same moment, and only one booking was accepted each time. Without the unique index, all 20 were.
+All 70 automated tests pass. In ten rounds, 20 people sent overlapping bookings at the same moment, and only one booking was accepted each time. Without the unique index, all 20 were.
 
 No real team has used EnvBook yet. [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md) has all the results and says what they can't show.
 
@@ -88,7 +91,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The demo accounts are in `backend/src/seed/demoData.js`, or you can create your own.
+Open http://localhost:5173. The demo accounts are in `backend/src/seed/demoData.js`. To create another one, log in as the admin and make an invite link on the People page.
 
 ### Try the deploy check
 
@@ -125,7 +128,7 @@ This changes a name in an old entry, directly in the demo database. **Check the 
 
 1. In MongoDB Atlas, create a database user for EnvBook and copy the connection string. Add the database name `envbook` after the `/`.
 2. In Render, choose **New**, then **Blueprint**, and pick this repository. Paste the connection string as `MONGO_URI`. Render makes up `JWT_SECRET` and `DEPLOY_KEY` itself.
-3. Sign up on the site. Every new account is a developer, so change your `role` to `admin` in the `users` collection. Then add your servers.
+3. Make the first admin from your own computer, as in step 3 [above](#use-a-real-mongodb), with the same connection string in `backend/.env`. Log in on the site, add your servers and invite your team from the People page.
 
 The free plan stops the service after 15 minutes without visitors. The next visit starts it again, which takes about a minute.
 
@@ -138,13 +141,15 @@ npm test
 
 ## Known limitations
 
-- The deploy check only works in a pipeline that runs it. Someone can still copy files to the server by hand, or take the check out of the pipeline.
+- The deploy check only works in a pipeline that runs it. Someone can take it out of the pipeline, and without the [login guard](login-guard/README.md) they can also copy files to the server by hand.
 - All pipelines share one deploy key, and EnvBook doesn't check that a GitHub username is really yours.
 - The slot finder compares words, not meaning. "Load run" and "stress test" are different work to it. The weights are our own choice. It only looks at the day shown on the board.
 - Someone who can write to the database could rewrite the whole log. Only a fingerprint that was saved somewhere else shows this.
 - The board can be up to 30 seconds behind.
 - Bookings start and end on the hour or half hour. Timezones with a 15 or 45 minute offset, such as Nepal's, don't line up with this.
-- Anyone with the link can sign up and book, and there is no cap on bookings per person. A real team would need an invite code or single sign-on.
+- There is no cap on bookings per person.
+- An account can't be closed in the app. When someone leaves the team, it has to be deleted from the database.
+- Everyone on one EnvBook shares one board. Two teams that shouldn't see each other's bookings need one each.
 - There is no password reset.
 - An account is locked for 15 minutes after 10 failed logins. This stops password guessing, but someone could also lock another person out on purpose. The count is kept in memory, so a restart clears it.
 - The login token is kept in `localStorage`, so a script injected into the page could read it.

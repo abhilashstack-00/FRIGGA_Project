@@ -30,7 +30,7 @@ In `backend`, run:
 npm test
 ```
 
-**Expected:** `tests 59`, `pass 59` and `fail 0`. This takes about 15 seconds, and longer the first time.
+**Expected:** `tests 70`, `pass 70` and `fail 0`. This takes about 15 seconds, and longer the first time.
 
 ### Test 2. Twenty people book at the same moment
 

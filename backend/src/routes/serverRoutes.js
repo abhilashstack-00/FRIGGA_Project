@@ -6,4 +6,5 @@ export const serverRoutes = Router();
 
 serverRoutes.use(requireLogin, requireAdmin);
 serverRoutes.post('/', serverController.add);
+serverRoutes.post('/:id/access-key', serverController.makeAccessKey);
 serverRoutes.delete('/:id', serverController.remove);

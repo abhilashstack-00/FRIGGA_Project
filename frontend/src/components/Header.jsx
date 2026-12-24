@@ -11,6 +11,7 @@ export function Header() {
         <NavLink to="/usage">Usage</NavLink>
         <NavLink to="/activity">Activity</NavLink>
         {user.role === 'admin' && <NavLink to="/servers">Servers</NavLink>}
+        {user.role === 'admin' && <NavLink to="/people">People</NavLink>}
         <NavLink to="/account">Account</NavLink>
       </nav>
       <span>{user.name}</span>

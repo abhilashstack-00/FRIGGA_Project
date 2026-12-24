@@ -1,6 +1,6 @@
 import * as authService from '../services/authService.js';
 import { ApiError } from '../utils/ApiError.js';
-import { readEmail, readText } from '../utils/validate.js';
+import { readEmail, readSshKey, readText } from '../utils/validate.js';
 
 // Passwords are not trimmed, because a space can be part of one.
 function readPassword(value) {
@@ -15,11 +15,15 @@ function readPassword(value) {
 }
 
 export async function register(req, res) {
-  const { name, email, password } = req.body ?? {};
+  const { name, email, password, inviteToken } = req.body ?? {};
+  if (typeof inviteToken !== 'string' || inviteToken === '') {
+    throw new ApiError(403, 'You need an invite link to create an account. Ask an admin for one.');
+  }
   const result = await authService.register({
     name: readText(name, 'Name', { min: 2, max: 50 }),
     email: readEmail(email),
     password: readPassword(password),
+    inviteToken,
   });
   res.status(201).json(result);
 }
@@ -33,12 +37,23 @@ export async function login(req, res) {
 }
 
 // GitHub allows letters, digits and hyphens. Company accounts can have an underscore.
-export async function updateMe(req, res) {
-  const { githubUsername } = req.body ?? {};
-  if (typeof githubUsername !== 'string' || !/^\s*[\w-]{0,39}\s*$/.test(githubUsername)) {
+function readGithubUsername(value) {
+  if (typeof value !== 'string' || !/^\s*[\w-]{0,39}\s*$/.test(value)) {
     throw new ApiError(400, "That doesn't look like a GitHub username.");
   }
-  res.json({ user: await authService.setGithubUsername(req.user, githubUsername.trim()) });
+  return value.trim();
+}
+
+export async function updateMe(req, res) {
+  const { githubUsername, sshKey } = req.body ?? {};
+  if (githubUsername === undefined && sshKey === undefined) {
+    throw new ApiError(400, 'There is nothing to save.');
+  }
+  const user = await authService.updateAccount(req.user, {
+    githubUsername: githubUsername === undefined ? undefined : readGithubUsername(githubUsername),
+    sshKey: sshKey === undefined ? undefined : readSshKey(sshKey),
+  });
+  res.json({ user });
 }
 
 export function me(req, res) {

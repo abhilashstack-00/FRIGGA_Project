@@ -1,0 +1,6 @@
+[Unit]
+Description=End SSH sessions of people whose EnvBook booking is over
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/envbook-guard close-sessions

@@ -5,6 +5,7 @@ import { AccountPage } from './pages/AccountPage.jsx';
 import { ActivityPage } from './pages/ActivityPage.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
 import { BoardPage } from './pages/BoardPage.jsx';
+import { PeoplePage } from './pages/PeoplePage.jsx';
 import { ServersPage } from './pages/ServersPage.jsx';
 import { UsagePage } from './pages/UsagePage.jsx';
 
@@ -40,8 +41,9 @@ export function App() {
           <Route path="/usage" element={<UsagePage />} />
           <Route path="/activity" element={<ActivityPage />} />
           <Route path="/account" element={<AccountPage />} />
-          {/* Hiding the page is only for convenience. The API checks the role itself. */}
+          {/* Hiding the pages is only for convenience. The API checks the role itself. */}
           {user.role === 'admin' && <Route path="/servers" element={<ServersPage />} />}
+          {user.role === 'admin' && <Route path="/people" element={<PeoplePage />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

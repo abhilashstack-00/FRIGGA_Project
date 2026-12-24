@@ -34,7 +34,7 @@ h1 { font-size: clamp(1.6rem, 1rem + 1.9vw, 3.4rem); line-height: 1.08; text-wra
 h2 { font-size: 1.25rem; font-weight: 700; font-stretch: 110%; }
 
 a { color: inherit; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
@@ -42,7 +42,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 
 label { display: grid; gap: 0.3rem; font-size: 0.9rem; font-weight: 550; }
 label small { font-weight: 400; color: var(--text-quiet); }
-input, select {
+input, select, textarea {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.7rem;
@@ -52,7 +52,8 @@ input, select {
   border: 1px solid var(--control-line);
   border-radius: 4px;
 }
-input::placeholder { color: #958ba3; }
+textarea { resize: vertical; overflow-wrap: anywhere; }
+:is(input, textarea)::placeholder { color: #958ba3; }
 /* Without this, Chrome turns a saved email and password blue. */
 input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-color: var(--text); }
 
@@ -317,7 +318,7 @@ summary { width: fit-content; min-height: 2.75rem; padding: 0.6rem 0; cursor: po
 /* Activity page */
 .activity-page, .servers-page { max-width: 90rem; }
 .activity-page > [role='status'] { display: grid; gap: 0.75rem; }
-.log-check { display: grid; flex: 0 1 34rem; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: end; }
+.log-check, .invite-form { display: grid; flex: 0 1 34rem; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: end; }
 code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 /* Every entry holds the hash of the one before it, so they are drawn as a chain. */
 .log li {
@@ -355,7 +356,7 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
 /* Account page */
 .account-form { display: grid; gap: 1rem; max-width: 24rem; }
 
-/* Servers page */
+/* Servers and people pages */
 .server-form { display: grid; flex: 1 1 36rem; grid-template-columns: 1fr 2fr auto; gap: 0.75rem; align-items: end; max-width: 52rem; }
 .server-list li {
   display: flex;
@@ -366,6 +367,9 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
   border-bottom: 1px solid var(--line);
 }
 .server-list li div { display: grid; }
+.person-form { display: grid; flex: 0 1 20rem; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: end; }
+.shown-once { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--lime); border-radius: 4px; }
+.copy-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: end; }
 
 /* Login and sign-up */
 .auth-page { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
@@ -403,8 +407,10 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
   .page-head { align-items: stretch; flex-direction: column; }
   .page-head > form { flex: none; }
   .track { flex-basis: 84rem; min-height: 5.25rem; }
-  .board-bottom, .server-form, .log-check, .charts { grid-template-columns: minmax(0, 1fr); }
+  .board-bottom, .server-form, .log-check, .invite-form, .charts { grid-template-columns: minmax(0, 1fr); }
   .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .server-list li:has(form) { align-items: stretch; flex-direction: column; }
+  .person-form { flex: none; }
   .log li { grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0.2rem 1rem; }
   .log-number { grid-row: 1 / span 2; }
   .log li div:last-child { display: flex; flex-wrap: wrap; grid-column: 2; gap: 0 1rem; text-align: left; }

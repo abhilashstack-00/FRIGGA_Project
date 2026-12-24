@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { api, clearDatabase, createUser, startDatabase, stopDatabase } from './helpers.js';
+import { api, clearDatabase, createInviteToken, createUser, startDatabase, stopDatabase } from './helpers.js';
 
 before(startDatabase);
 after(stopDatabase);
 beforeEach(clearDatabase);
 
 const newUser = { name: 'Priya', email: 'priya@example.com', password: 'test-password' };
+const signUp = async (details) =>
+  api.post('/api/auth/register').send({ ...newUser, inviteToken: await createInviteToken(), ...details });
 
 test('a new user can sign up, log in and load their account', async () => {
-  const signUp = await api.post('/api/auth/register').send(newUser);
-  assert.equal(signUp.status, 201);
+  assert.equal((await signUp()).status, 201);
 
   const login = await api.post('/api/auth/login').send(newUser);
   assert.equal(login.status, 200);
@@ -20,18 +21,18 @@ test('a new user can sign up, log in and load their account', async () => {
 });
 
 test('the password hash is never sent back', async () => {
-  const response = await api.post('/api/auth/register').send(newUser);
+  const response = await signUp();
   assert.doesNotMatch(JSON.stringify(response.body), /hash/i);
 });
 
 test('nobody can sign up as an admin', async () => {
-  const response = await api.post('/api/auth/register').send({ ...newUser, role: 'admin' });
+  const response = await signUp({ role: 'admin' });
   assert.equal(response.body.user.role, 'developer');
 });
 
 test('an email can only be used once, whatever its capitals', async () => {
-  await api.post('/api/auth/register').send(newUser);
-  const second = await api.post('/api/auth/register').send({ ...newUser, email: 'PRIYA@example.com' });
+  await signUp();
+  const second = await signUp({ email: 'PRIYA@example.com' });
   assert.equal(second.status, 409);
 });
 

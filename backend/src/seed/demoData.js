@@ -64,8 +64,8 @@ export async function addDemoData() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const [asha, priya, rahul] = await User.create([
     { name: 'Asha Admin', email: 'admin@example.com', role: 'admin', passwordHash },
-    { name: 'Priya', email: 'priya@example.com', passwordHash },
-    { name: 'Rahul', email: 'rahul@example.com', passwordHash },
+    { name: 'Priya', email: 'priya@example.com', serverAccount: 'priya', passwordHash },
+    { name: 'Rahul', email: 'rahul@example.com', serverAccount: 'rahul', passwordHash },
   ]);
   const servers = await TestServer.create([
     { name: 'Staging', description: 'Final check before a release' },
