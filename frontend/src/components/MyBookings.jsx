@@ -53,8 +53,10 @@ export function MyBookings({ board, onChanged }) {
       <ul>
         {bookings?.map((booking) => (
           <li key={booking.id}>
-            <strong>{booking.serverName}</strong>
-            <span>{formatWhen(booking.start)} to {formatWhen(booking.end)}</span>
+            <div className="my-booking">
+              <strong>{booking.serverName}</strong>
+              <span>{formatWhen(booking.start)} to {formatWhen(booking.end)}</span>
+            </div>
             <span className="quiet">{booking.purpose}</span>
             <div className="booking-actions">
               <button
@@ -67,7 +69,7 @@ export function MyBookings({ board, onChanged }) {
               </button>
               <button
                 type="button"
-                className="button"
+                className="button button-extend"
                 disabled={pendingAction !== null}
                 onClick={() => runBookingAction(booking, 'extend')}
               >

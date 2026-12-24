@@ -32,40 +32,41 @@ export function UsagePage() {
   const sampleNote = hasSampleData && <span className="quiet"> (sample data)</span>;
 
   return (
-    <div className="page">
-      <div>
-        <h1>{totals.hours > 0 ? `${servers[0].name} is the busiest server` : 'No server has been used yet'}</h1>
-        <p className="quiet">The last {days} days</p>
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{totals.hours > 0 ? `${servers[0].name} is the busiest server` : 'No server has been used yet'}</h1>
+          <p className="quiet">The last {days} days</p>
+        </div>
+        {hasSampleData && (
+          <p className="sample-note">
+            This is sample data. The past bookings were made up for the demo, and the ones you make are
+            added to them. Only the clashes are never made up.
+          </p>
+        )}
+        <dl className="totals">
+          <div>
+            <dt>Bookings</dt>
+            <dd>{totals.bookings.toLocaleString('en-IN')}</dd>
+          </div>
+          <div>
+            <dt>Hours used</dt>
+            <dd>{totals.hours.toLocaleString('en-IN')}</dd>
+          </div>
+          <div>
+            <dt>Hours given back early</dt>
+            <dd>{totals.hoursGivenBack.toLocaleString('en-IN')}</dd>
+          </div>
+          <div>
+            <dt>Clashes stopped</dt>
+            <dd>{(clashes.bookings + clashes.deployments).toLocaleString('en-IN')}</dd>
+            <dd className="quiet">{count(clashes.bookings, 'booking')}, {count(clashes.deployments, 'deployment')}</dd>
+          </div>
+        </dl>
       </div>
-      {hasSampleData && (
-        <p className="sample-note">
-          This is sample data. The past bookings were made up for the demo, and the ones you make are
-          added to them. Only the clashes are never made up.
-        </p>
-      )}
-
-      <dl className="totals">
-        <div>
-          <dt>Bookings</dt>
-          <dd>{totals.bookings.toLocaleString('en-IN')}</dd>
-        </div>
-        <div>
-          <dt>Hours used</dt>
-          <dd>{totals.hours.toLocaleString('en-IN')}</dd>
-        </div>
-        <div>
-          <dt>Hours given back early</dt>
-          <dd>{totals.hoursGivenBack.toLocaleString('en-IN')}</dd>
-        </div>
-        <div>
-          <dt>Clashes stopped</dt>
-          <dd>{(clashes.bookings + clashes.deployments).toLocaleString('en-IN')}</dd>
-          <dd className="quiet">{count(clashes.bookings, 'booking')}, {count(clashes.deployments, 'deployment')}</dd>
-        </div>
-      </dl>
 
       {totals.hours > 0 && (
-        <div className="charts">
+        <div className="page charts">
           <section>
             <h2>Hours used per server{sampleNote}</h2>
             <ServerHours servers={servers} />
@@ -76,6 +77,6 @@ export function UsagePage() {
           </section>
         </div>
       )}
-    </div>
+    </>
   );
 }

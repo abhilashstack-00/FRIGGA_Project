@@ -19,7 +19,8 @@ export function BusyHours({ hours }) {
   const highest = Math.max(...hours);
   const ticks = getTicks(highest);
   const top = ticks.at(-1);
-  const busiest = `Busiest from ${describeHour(hours, hours.indexOf(highest))}`;
+  const busiestHour = hours.indexOf(highest);
+  const busiest = `Busiest from ${describeHour(hours, busiestHour)}`;
 
   return (
     <>
@@ -29,7 +30,11 @@ export function BusyHours({ hours }) {
           <span key={tick} className="tick" style={{ bottom: `${(tick / top) * 100}%` }}>{tick}</span>
         ))}
         {hours.map((value, hour) => (
-          <div key={hour} className="hour" onPointerEnter={() => setPointedAt(hour)}>
+          <div
+            key={hour}
+            className={hour === (pointedAt ?? busiestHour) ? 'hour hour-described' : 'hour'}
+            onPointerEnter={() => setPointedAt(hour)}
+          >
             <div className="column" style={{ height: `${(value / top) * 100}%` }} />
             {hour % 3 === 0 && <span>{formatHour(hour)}</span>}
           </div>

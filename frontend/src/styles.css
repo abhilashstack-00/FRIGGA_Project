@@ -1,27 +1,25 @@
-/* The look comes from a planning board on an office wall: a dark green board,
-   white cards for other people's bookings and yellow cards for your own. */
+/* Three colours, each with a fixed job. On the board, black is free time, purple is time
+   someone else has and lime is yours. Around it, purple is the top of every page and lime
+   is the button that the page is for. Red only appears when something went wrong. */
 :root {
-  --page: #eaf0ee;
-  --surface: #ffffff;
-  --ink: #16302b;
-  --ink-quiet: #52665f;
-  --line: #c3d0cb;
-  --control-line: #82958e;
-  --board: #1d4039;
-  --board-line: #2f574f;
-  --board-text: #d5e5df;
-  --mine: #f4b63f;
-  --chart: #1f8465;
-  --free: #8fe0b4;
-  --now: #ff7b5f;
-  --error: #a92b1e;
-  --success: #17693f;
-  --server-width: 15rem;
+  --black: #0a0a0a;
+  --purple: #8a2be2;
+  --lime: #bfff00;
+  --red: #ff6b6b;
+  --text: #ffffff;
+  --text-quiet: #b5adc0; /* only on black, because it is too faint on purple */
+  --line: #2b2434;
+  --control-line: #7b718c;
+  --empty-slot: #3a3047;
+  --edge: clamp(1rem, 3vw, 2.5rem); /* how far from the side everything starts */
+  --server-width: calc(var(--edge) + 12.5rem);
+  --pins: 0.5rem;
 
+  color-scheme: dark;
   font-family: 'Archivo Variable', system-ui, sans-serif;
   line-height: 1.45;
-  color: var(--ink);
-  background: var(--page);
+  color: var(--text);
+  background: var(--black);
 }
 
 * { box-sizing: border-box; }
@@ -29,52 +27,48 @@ body { margin: 0; }
 h1, h2, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 
-h1 {
-  font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem);
-  font-weight: 700;
-  font-stretch: 88%;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-h2 { font-size: 1.15rem; font-weight: 650; }
+/* The typeface can be made wider and narrower. Headlines use the widest letters, and short
+   bookings on the board the narrowest, so that a name still fits into half an hour. */
+h1, .brand { font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; }
+h1 { font-size: clamp(1.6rem, 1rem + 1.9vw, 3.4rem); line-height: 1.08; text-wrap: balance; }
+h2 { font-size: 1.25rem; font-weight: 700; font-stretch: 110%; }
 
 a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
-:focus-visible { outline: 3px solid #2f6fd0; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+::selection { color: var(--black); background: var(--lime); }
 
 label { display: grid; gap: 0.3rem; font-size: 0.9rem; font-weight: 550; }
-label small { font-weight: 400; color: var(--ink-quiet); }
+label small { font-weight: 400; color: var(--text-quiet); }
 input, select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.7rem;
   font-size: 1rem;
   font-weight: 400;
-  background: var(--surface);
+  background: var(--black);
   border: 1px solid var(--control-line);
   border-radius: 4px;
 }
-input::placeholder { color: #6d7f79; }
+input::placeholder { color: #958ba3; }
+/* Without this, Chrome turns a saved email and password blue. */
+input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-color: var(--text); }
 
 .button {
   justify-self: start;
   min-height: 2.75rem;
   padding: 0.5rem 1.2rem;
-  font-weight: 650;
-  color: #fff;
-  background: var(--board);
-  border: 0;
+  font-weight: 700;
+  color: var(--black);
+  background: var(--lime);
+  border: 1px solid transparent;
   border-radius: 4px;
 }
-.button:hover:not(:disabled) { background: #10302a; }
-.button-secondary {
-  color: var(--board);
-  background: var(--surface);
-  border: 1px solid var(--board);
-}
-.button-secondary:hover:not(:disabled) { background: var(--page); }
+.button-secondary { color: var(--text); background: none; border-color: currentcolor; }
+.button-extend { color: var(--text); background: var(--purple); }
+.button:hover:not(:disabled) { color: var(--black); background: var(--text); }
 .link-button {
   min-height: 2.75rem;
   padding: 0 0.3rem;
@@ -84,17 +78,24 @@ input::placeholder { color: #6d7f79; }
   border: 0;
 }
 
-.quiet { color: var(--ink-quiet); }
-.form-message { min-height: 1.45em; }
-.form-message.error { color: var(--error); }
-.form-message.success { color: var(--success); }
+.quiet { color: var(--text-quiet); }
+.form-message { min-height: 1.45em; font-weight: 600; }
+.form-message.success { color: var(--lime); } /* only text, because a lime block looks like a button */
+.form-message.error {
+  justify-self: start;
+  width: fit-content;
+  padding: 0.6rem 0.9rem;
+  color: var(--black);
+  background: var(--red);
+  border-radius: 4px;
+}
 .page-message {
   display: grid;
   gap: 1rem;
   justify-items: start;
-  max-width: 36rem;
-  margin: 18vh auto 0;
-  padding: 0 1.25rem;
+  max-width: 44rem;
+  margin-top: 14vh;
+  padding: 0 var(--edge);
 }
 .visually-hidden {
   position: absolute;
@@ -105,132 +106,192 @@ input::placeholder { color: #6d7f79; }
   white-space: nowrap;
 }
 
-/* Header */
-.brand { font-size: 1.2rem; font-weight: 800; font-stretch: 115%; }
+/* The top of every page: the header, then the headline with the page's own controls */
+.brand { font-size: 1.25rem; }
 .header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 1.5rem;
-  padding: 0.5rem clamp(1rem, 3vw, 2.5rem);
-  background: var(--surface);
+  gap: 0 1.75rem;
+  padding: 0.6rem var(--edge);
+  background: var(--purple);
 }
-.header nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-right: auto; }
-.header nav a { padding: 0.65rem 0; text-decoration: none; border-bottom: 3px solid transparent; }
-.header nav a.active { font-weight: 650; border-color: var(--mine); }
+.header nav { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-right: auto; }
+.header nav a { padding: 0.6rem 0.9rem; font-weight: 600; text-decoration: none; border-radius: 4px; }
+.header nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.header nav a.active { text-decoration: none; background: var(--black); }
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  padding: 1.25rem var(--edge) 2rem;
+  margin-top: -1px; /* or a thin dark line can show under the header on a scaled screen */
+  background: var(--purple);
+}
+.page-head .quiet { color: inherit; }
+.page-head input { border-color: var(--black); }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; padding: 2rem var(--edge) 3rem; }
+/* A message that isn't there yet leaves no gap, and screen readers still announce it later. */
+.page > [role='status']:empty { position: absolute; }
 
 /* Board page */
-.board-page, .servers-page, .page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.75rem;
-  padding: clamp(1.25rem, 3vw, 2.5rem);
-}
-.board-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
 .day-picker { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .day-picker input { width: auto; }
 .day-picker button {
   min-height: 2.75rem;
   padding: 0 0.9rem;
-  background: none;
-  border: 1px solid var(--control-line);
+  background: var(--black);
+  border: 0;
   border-radius: 4px;
 }
+.day-picker button:hover:not(:disabled) { color: var(--black); background: var(--text); }
 
-.timeline { overflow-x: auto; color: var(--board-text); background: var(--board); border-radius: 6px; }
-.timeline-row { display: flex; width: max-content; min-width: 100%; border-top: 1px solid var(--board-line); }
-.timeline-hours { border-top: 0; }
+/* A track is one server's day, with a socket for every half hour along the bottom. A booking
+   is a card with one pin for each half hour, plugged into the sockets it covers. */
+.timeline { overflow-x: auto; scrollbar-color: var(--control-line) var(--black); }
+.timeline-row { display: flex; width: max-content; min-width: 100%; border-bottom: 1px solid var(--line); }
 .server-cell {
   position: sticky;
   left: 0;
   z-index: 3;
   display: grid;
   flex: 0 0 var(--server-width);
+  min-width: 0; /* a wider cell would push the hours out of line with the bookings */
   align-content: center;
-  padding: 0.75rem 1rem;
-  background: var(--board);
-  border-right: 1px solid var(--board-line);
+  padding: 0.6rem 0.75rem 0.6rem var(--edge);
+  background: var(--black);
+  border-right: 1px solid var(--line);
+  box-shadow: 3px 0 var(--black); /* or a name would run into a card of the same colour beside it */
 }
-.server-cell strong { font-size: 1.1rem; font-stretch: 92%; color: #fff; }
-.status { font-size: 0.9rem; }
-.status-free { color: var(--free); }
+.server-taken { background: var(--purple); }
+.server-mine { color: var(--black); background: var(--lime); }
+.server-cell strong { font-size: 1.15rem; font-stretch: 110%; }
+.status { font-size: 0.9rem; font-stretch: 90%; }
+.board-key { display: flex; gap: 0.4rem; align-items: center; font-size: 0.85rem; font-weight: 600; }
+.board-key span { padding: 0.05rem 0.4rem; }
+.key-mine { color: var(--black); background: var(--lime); }
+.key-taken { background: var(--purple); }
+.board-key .key-now { border-left: 2px solid var(--text); }
 
 .track {
+  --slots: 48;
   position: relative;
   flex: 1 0 108rem;
   min-height: 4.5rem;
   cursor: cell;
-  background: repeating-linear-gradient(to right, var(--board-line) 0 1px, transparent 1px calc(100% / 24));
+  background:
+    repeating-linear-gradient(to right, transparent 0 3px, var(--empty-slot) 3px calc(100% / var(--slots))) bottom / 100% var(--pins) no-repeat,
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(200% / var(--slots)));
 }
 .timeline-hours .track { min-height: 2.25rem; cursor: default; background: none; }
-.timeline-hours .track span { position: absolute; top: 0.6rem; padding-left: 0.3rem; font-size: 0.85rem; }
-.track-past { position: absolute; inset: 0 auto 0 0; background: rgb(0 0 0 / 0.22); }
-.now-line { position: absolute; inset: 0 auto 0 0; z-index: 2; width: 2px; pointer-events: none; background: var(--now); }
-.selection {
+.timeline-hours .track span { position: absolute; top: 0.55rem; padding-left: 0.3rem; font-size: 0.85rem; }
+.track-past { position: absolute; inset: 0 auto 0 0; background: rgb(10 10 10 / 0.7); }
+.now-line {
   position: absolute;
-  inset-block: 0.2rem;
+  inset: 0 auto 0 0;
   z-index: 2;
+  width: 2px;
   pointer-events: none;
-  border: 2px dashed var(--mine);
-  border-radius: 4px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--black);
 }
 
+.card, .selection { --fill: var(--purple); position: absolute; inset-block: 0.4rem 0; }
 .card {
-  position: absolute;
-  inset-block: 0.45rem;
   z-index: 1;
   display: grid;
   align-content: center;
-  padding: 0 0.6rem;
+  padding-bottom: var(--pins);
   overflow: hidden;
   font-size: 0.9rem;
   line-height: 1.25;
-  color: var(--ink);
   cursor: default;
-  background: #fff;
-  border-right: 2px solid var(--board);
-  border-radius: 3px;
+  container-type: inline-size;
+  background: var(--fill);
+  clip-path: inset(0 0 0 3px); /* the same gap as between two sockets */
+  animation: plug-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
-.card-mine { background: var(--mine); }
-.card strong, .card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-mine, .selection { --fill: var(--lime); }
+.card-mine { color: var(--black); }
+.card strong, .card span { padding: 0 0.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 5rem) {
+  .card strong, .card span { padding: 0 0.15rem 0 0.4rem; font-stretch: 62%; }
+}
+.card::after, .selection::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--pins);
+  background: repeating-linear-gradient(to right, var(--black) 0 3px, var(--fill) 3px calc(100% / var(--slots)));
+  content: '';
+}
+.selection { z-index: 2; pointer-events: none; }
+.selection::before { position: absolute; inset: 0 0 0 3px; border: 2px dashed var(--fill); content: ''; }
+@keyframes plug-in {
+  from { opacity: 0; translate: 0 -50%; }
+}
 
-.board-bottom { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem clamp(2rem, 5vw, 5rem); }
+.board-bottom { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem clamp(2rem, 5vw, 5rem); }
 .booking-form, .my-bookings { display: grid; align-content: start; gap: 1rem; }
 .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .field-wide { grid-column: 1 / -1; }
-.my-bookings li { display: grid; padding: 0.2rem 0 0.2rem 0.9rem; border-left: 5px solid var(--mine); }
-.my-bookings li + li { margin-top: 1rem; }
+.my-bookings li { display: grid; gap: 0.6rem; }
+.my-bookings li + li { margin-top: 1.5rem; }
+.my-booking {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.55rem 0.8rem;
+  color: var(--black);
+  background: var(--lime);
+}
 .booking-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
 /* Slot suggestions */
-.suggestions > li { display: grid; gap: 0.5rem; padding: 0.9rem 0; border-top: 1px solid var(--line); }
-.suggestion-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
-.suggestions ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.1rem 1.5rem; font-size: 0.9rem; }
+.suggestions > li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+.score { font-size: 0.9rem; line-height: 1.2; color: var(--text-quiet); }
+.score strong { display: block; font-size: 2.4rem; font-weight: 800; font-stretch: 125%; line-height: 1; color: var(--text); }
+.suggestions ul { margin-top: 0.3rem; font-size: 0.9rem; color: var(--text-quiet); }
 
 /* Usage page */
-.sample-note { max-width: 46rem; padding: 0.2rem 0 0.2rem 0.9rem; border-left: 5px solid var(--mine); }
-.totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
-.totals div { padding: 1rem; background: var(--surface); border-radius: 6px; }
-.totals dd:not(.quiet) { font-size: 2rem; font-weight: 700; font-stretch: 88%; line-height: 1.2; }
-.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem clamp(2rem, 5vw, 5rem); }
+.sample-note { max-width: 32rem; text-wrap: balance; }
+.totals { display: grid; flex: 1 0 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+.totals dd:not(.quiet) {
+  font-size: clamp(2rem, 1rem + 2.2vw, 3.25rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem clamp(2rem, 5vw, 5rem); }
 .charts section { display: grid; align-content: start; gap: 0.75rem; }
-.charts h2 .quiet { font-weight: 400; }
+.charts h2 .quiet { font-weight: 400; font-stretch: 100%; }
 
 table { border-collapse: collapse; }
 th { font-weight: 400; text-align: left; }
-thead th { font-size: 0.9rem; color: var(--ink-quiet); }
+thead th { font-size: 0.9rem; color: var(--text-quiet); }
 .server-hours { width: 100%; }
-.server-hours th, .server-hours td { padding: 0.4rem 1rem 0.4rem 0; }
+.server-hours th, .server-hours td { padding: 0.55rem 1rem 0.55rem 0; }
 .server-hours tbody tr { border-top: 1px solid var(--line); }
 .server-hours th:nth-child(2) { width: 60%; }
 .server-hours :is(th, td):last-child { padding-right: 0; text-align: right; }
 .server-hours td { font-variant-numeric: tabular-nums; }
 .bar {
   display: inline-block;
-  height: 1.1rem;
+  height: 1.25rem;
   margin-right: 0.5rem;
   vertical-align: middle;
-  background: var(--chart);
+  background: var(--purple);
   border-radius: 0 4px 4px 0;
 }
 
@@ -242,45 +303,67 @@ thead th { font-size: 0.9rem; color: var(--ink-quiet); }
   height: 0;
   font-size: 0.85rem;
   line-height: 0;
-  color: var(--ink-quiet);
+  color: var(--text-quiet);
 }
 .tick::after { position: absolute; right: 0; left: 2.25rem; border-top: 1px solid var(--line); content: ''; }
 .hour { position: relative; z-index: 1; display: flex; flex: 1; align-items: end; justify-content: center; }
-.hour > span { position: absolute; top: 100%; padding-top: 0.3rem; font-size: 0.85rem; white-space: nowrap; color: var(--ink-quiet); }
-.column { width: calc(100% - 2px); max-width: 24px; background: var(--chart); border-radius: 4px 4px 0 0; }
-.hour:hover .column { background: var(--board); }
+.hour > span { position: absolute; top: 100%; padding-top: 0.3rem; font-size: 0.85rem; white-space: nowrap; color: var(--text-quiet); }
+.column { width: calc(100% - 2px); max-width: 24px; background: var(--purple); border-radius: 4px 4px 0 0; }
+/* The hour that the line above the chart describes. */
+.hour-described .column { background: var(--lime); }
 summary { width: fit-content; min-height: 2.75rem; padding: 0.6rem 0; cursor: pointer; }
 .hour-table :is(th, td) { padding: 0.15rem 2rem 0.15rem 0; }
 
 /* Activity page */
-.activity-page, .account-page { max-width: 56rem; }
-.log-check { display: grid; grid-template-columns: minmax(0, 24rem) auto; gap: 1rem; align-items: end; }
+.activity-page, .servers-page { max-width: 90rem; }
+.activity-page > [role='status'] { display: grid; gap: 0.75rem; }
+.log-check { display: grid; flex: 0 1 34rem; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: end; }
 code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+/* Every entry holds the hash of the one before it, so they are drawn as a chain. */
 .log li {
+  position: relative;
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   gap: 1rem;
-  padding: 0.7rem 0;
-  border-top: 1px solid var(--line);
+  padding-bottom: 1.25rem;
+}
+.log li::after { position: absolute; inset: auto 0 0.6rem 3.75rem; border-top: 1px solid var(--line); content: ''; }
+.log li:not(:last-child)::before {
+  position: absolute;
+  inset: 0 auto 0 calc(1.375rem - 1.5px);
+  width: 3px;
+  background: var(--purple);
+  content: '';
+}
+.log-number {
+  position: relative;
+  display: grid;
+  height: 2rem;
+  place-content: center;
+  font-weight: 700;
+  background: var(--purple);
+  border-radius: 3px;
 }
 .log li div { display: grid; align-content: start; }
 .log li div:last-child { font-size: 0.9rem; text-align: right; }
 .log strong { font-weight: 600; }
-.log .log-broken { padding-left: 0.6rem; border-left: 5px solid var(--error); }
+/* The newest entry comes first, so the link above a broken one is the link to what came later. */
+.log li:has(+ .log-broken)::before { background: none; }
+.log-broken .log-number { color: var(--black); background: var(--red); }
+.log-broken strong { color: var(--red); }
 
 /* Account page */
 .account-form { display: grid; gap: 1rem; max-width: 24rem; }
 
 /* Servers page */
-.servers-page { max-width: 56rem; }
-.server-form { display: grid; grid-template-columns: 1fr 2fr auto; gap: 1rem; align-items: end; }
+.server-form { display: grid; flex: 1 1 36rem; grid-template-columns: 1fr 2fr auto; gap: 0.75rem; align-items: end; max-width: 52rem; }
 .server-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.7rem 0;
-  border-top: 1px solid var(--line);
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
 }
 .server-list li div { display: grid; }
 
@@ -288,13 +371,17 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
 .auth-page { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
 .auth-intro {
   display: grid;
-  gap: 3rem;
-  align-content: space-between;
-  padding: clamp(1.5rem, 5vw, 4rem);
-  color: #fff;
-  background: var(--board);
+  grid-template-rows: auto 1fr auto;
+  gap: 2rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem) 0;
+  overflow: hidden;
+  background: var(--purple);
 }
-.auth-intro h1 { max-width: 14ch; font-size: clamp(2rem, 1rem + 4vw, 4rem); line-height: 1.02; }
+.auth-intro .brand, .auth-intro h1 { padding: 0 var(--edge); }
+.auth-intro h1 { align-self: end; max-width: 17ch; font-size: clamp(1.9rem, 1rem + 2.7vw, 4.25rem); line-height: 1.02; }
+.auth-picture { display: grid; gap: 0.5rem; }
+.auth-picture .track { --slots: 16; min-height: 4rem; cursor: default; background-color: var(--black); }
+.auth-picture .card-mine { animation-delay: 0.6s; }
 .auth-form {
   display: grid;
   gap: 1.1rem;
@@ -304,23 +391,37 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }
-.auth-form h2 { font-size: 1.5rem; }
+.auth-form h2 { font-size: 1.75rem; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; }
 
 @media (max-width: 48rem) {
   :root { --server-width: 8.5rem; }
   .brand { margin-right: auto; }
-  .header nav { flex-basis: 100%; order: 1; }
-  .server-cell { padding: 0.6rem 0.7rem; }
-  .board-top { align-items: stretch; flex-direction: column; }
-  .day-picker { display: grid; grid-template-columns: 1fr 1fr; }
-  .day-picker input { grid-column: 1 / -1; grid-row: 1; width: 100%; }
+  .header nav { flex-basis: 100%; gap: 0; order: 1; }
+  .header nav a { padding: 0.65rem 0.45rem; font-size: 0.95rem; }
+  .server-cell { padding-right: 0.5rem; }
+  .board-key .key-now { display: none; }
+  .page-head { align-items: stretch; flex-direction: column; }
+  .page-head > form { flex: none; }
   .track { flex-basis: 84rem; min-height: 5.25rem; }
-  .board-bottom, .server-form, .charts, .log-check, .suggestions ul { grid-template-columns: minmax(0, 1fr); }
+  .board-bottom, .server-form, .log-check, .charts { grid-template-columns: minmax(0, 1fr); }
   .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .log li { grid-template-columns: 2rem minmax(0, 1fr); gap: 0.2rem 0.6rem; }
+  .log li { grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0.2rem 1rem; }
+  .log-number { grid-row: 1 / span 2; }
   .log li div:last-child { display: flex; flex-wrap: wrap; grid-column: 2; gap: 0 1rem; text-align: left; }
   .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fields label:first-child { grid-column: 1 / -1; }
+  .suggestions > li { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .suggestions .button { grid-column: 2; }
   .auth-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .auth-form { align-content: start; }
+  .auth-picture .track { min-height: 2.5rem; }
+  .auth-form { align-content: start; padding-inline: var(--edge); }
+}
+
+@media (max-width: 30rem) {
+  .day-picker { display: grid; grid-template-columns: 1fr 1fr; }
+  .day-picker input { grid-column: 1 / -1; grid-row: 1; width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
 }

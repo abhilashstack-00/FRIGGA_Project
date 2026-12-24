@@ -82,8 +82,8 @@ export function BoardPage() {
     });
 
   return (
-    <div className="board-page">
-      <div className="board-top">
+    <>
+      <div className="page-head">
         <div>
           <h1>{headline(board.servers)}</h1>
           <p className="quiet">
@@ -114,7 +114,7 @@ export function BoardPage() {
         onPickTime={(serverId, start) => selection && changeChoice({ serverId, start })}
       />
 
-      <div className="board-bottom">
+      <div className="page board-bottom">
         {selection && (
           <BookingForm
             servers={board.servers}
@@ -126,6 +126,6 @@ export function BoardPage() {
         )}
         <MyBookings board={board} onChanged={refresh} />
       </div>
-    </div>
+    </>
   );
 }

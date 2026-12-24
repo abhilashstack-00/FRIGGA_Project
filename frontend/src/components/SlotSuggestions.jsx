@@ -23,15 +23,15 @@ export function SlotSuggestions({ suggestions, onPick }) {
     <ol className="suggestions">
       {suggestions.map((suggestion) => (
         <li key={suggestion.server.id}>
-          <div className="suggestion-top">
+          <p className="score">Score <strong>{Math.round(suggestion.score * 100)}</strong> of 100</p>
+          <div>
             <strong>
               {suggestion.server.name}, {formatTime(suggestion.start)} to {formatWhen(suggestion.end, new Date(suggestion.start))}
             </strong>
-            <span>Score {Math.round(suggestion.score * 100)} of 100</span>
+            <ul>
+              {reasonsFor(suggestion).map((reason) => <li key={reason}>{reason}</li>)}
+            </ul>
           </div>
-          <ul>
-            {reasonsFor(suggestion).map((reason) => <li key={reason}>{reason}</li>)}
-          </ul>
           <button type="button" className="button button-secondary" onClick={() => onPick(suggestion)}>
             Choose {suggestion.server.name}
           </button>

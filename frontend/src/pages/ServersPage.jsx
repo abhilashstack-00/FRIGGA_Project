@@ -38,37 +38,41 @@ export function ServersPage() {
   }
 
   return (
-    <div className="servers-page">
-      <h1>Servers</h1>
-      <form className="server-form" onSubmit={add}>
-        <label>
-          Name
-          <input name="name" value={form.name} onChange={update} placeholder="Staging" minLength={2} maxLength={40} required />
-        </label>
-        <label>
-          What it is for (optional)
-          <input name="description" value={form.description} onChange={update} placeholder="Final check before a release" maxLength={120} />
-        </label>
-        <button className="button">Add server</button>
-      </form>
-      <p className={`form-message ${message?.type ?? ''}`} role={message?.type === 'error' ? 'alert' : 'status'}>
-        {message?.text}
-      </p>
-      {loadError && <p className="form-message error" role="alert">{loadError}</p>}
-      {board?.servers.length === 0 && <p className="quiet">No servers yet. Add the first one above.</p>}
-      <ul className="server-list">
-        {board?.servers.map((server) => (
-          <li key={server.id}>
-            <div>
-              <strong>{server.name}</strong>
-              <span className="quiet">{server.description}</span>
-            </div>
-            <button type="button" className="link-button" onClick={() => remove(server)} aria-label={`Remove ${server.name}`}>
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <div className="page-head">
+        <h1>Servers</h1>
+        <form className="server-form" onSubmit={add}>
+          <label>
+            Name
+            <input name="name" value={form.name} onChange={update} placeholder="Staging" minLength={2} maxLength={40} required />
+          </label>
+          <label>
+            What it is for (optional)
+            <input name="description" value={form.description} onChange={update} placeholder="Final check before a release" maxLength={120} />
+          </label>
+          <button className="button">Add server</button>
+        </form>
+      </div>
+      <div className="page servers-page">
+        <p className={`form-message ${message?.type ?? ''}`} role={message?.type === 'error' ? 'alert' : 'status'}>
+          {message?.text}
+        </p>
+        {loadError && <p className="form-message error" role="alert">{loadError}</p>}
+        {board?.servers.length === 0 && <p className="quiet">No servers yet. Add the first one above.</p>}
+        <ul className="server-list">
+          {board?.servers.map((server) => (
+            <li key={server.id}>
+              <div>
+                <strong>{server.name}</strong>
+                <span className="quiet">{server.description}</span>
+              </div>
+              <button type="button" className="link-button" onClick={() => remove(server)} aria-label={`Remove ${server.name}`}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   );
 }

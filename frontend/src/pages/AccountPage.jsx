@@ -18,28 +18,32 @@ export function AccountPage() {
   }
 
   return (
-    <div className="page account-page">
-      <div>
-        <h1>{user.name}</h1>
-        <p className="quiet">{user.email}</p>
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{user.name}</h1>
+          <p className="quiet">{user.email}</p>
+        </div>
       </div>
-      <form className="account-form" onSubmit={save}>
-        <label>
-          GitHub username
-          <input
-            value={githubUsername}
-            onChange={(event) => setGithubUsername(event.target.value)}
-            maxLength={39}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <small>The deploy check uses it to know that it was you who started a pipeline on GitHub.</small>
-        </label>
-        <button className="button">Save</button>
-        <p className={`form-message ${message?.type ?? ''}`} role={message?.type === 'error' ? 'alert' : 'status'}>
-          {message?.text}
-        </p>
-      </form>
-    </div>
+      <div className="page">
+        <form className="account-form" onSubmit={save}>
+          <label>
+            GitHub username
+            <input
+              value={githubUsername}
+              onChange={(event) => setGithubUsername(event.target.value)}
+              maxLength={39}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <small>The deploy check uses it to know that it was you who started a pipeline on GitHub.</small>
+          </label>
+          <button className="button">Save</button>
+          <p className={`form-message ${message?.type ?? ''}`} role={message?.type === 'error' ? 'alert' : 'status'}>
+            {message?.text}
+          </p>
+        </form>
+      </div>
+    </>
   );
 }

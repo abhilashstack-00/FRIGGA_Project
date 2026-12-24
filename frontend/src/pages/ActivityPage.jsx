@@ -62,63 +62,68 @@ export function ActivityPage() {
   }
 
   return (
-    <div className="page activity-page">
-      <h1>Activity</h1>
-      <form className="log-check" onSubmit={check}>
-        <label>
-          Fingerprint you saved earlier (optional)
-          <input
-            value={savedFingerprint}
-            onChange={(event) => setSavedFingerprint(event.target.value)}
-            pattern="\s*[0-9a-fA-F]{16}\s*"
-            title="16 characters: digits and the letters a to f"
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
-        <button className="button">Check the log</button>
-      </form>
-      <div role="status">
-        {result && (
-          <p className={`form-message ${result.isIntact ? 'success' : 'error'}`}>{describeCheck(result)}</p>
+    <>
+      <div className="page-head">
+        <h1>Activity</h1>
+        <form className="log-check" onSubmit={check}>
+          <label>
+            Fingerprint you saved earlier (optional)
+            <input
+              value={savedFingerprint}
+              onChange={(event) => setSavedFingerprint(event.target.value)}
+              pattern="\s*[0-9a-fA-F]{16}\s*"
+              title="16 characters: digits and the letters a to f"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+          <button className="button">Check the log</button>
+        </form>
+      </div>
+
+      <div className="page activity-page">
+        <div role="status">
+          {result && (
+            <p className={`form-message ${result.isIntact ? 'success' : 'error'}`}>{describeCheck(result)}</p>
+          )}
+          {result?.isIntact && result.fingerprint && (
+            <p>
+              Newest fingerprint: <code>{result.fingerprint}</code>. Write it down. If you enter it here
+              later, the check also proves that nothing up to now was removed or rewritten.
+            </p>
+          )}
+        </div>
+        {error && (
+          <div>
+            <p className="form-message error" role="alert">{error}</p>
+            {!entries && <button type="button" className="button" onClick={load}>Try again</button>}
+          </div>
         )}
-        {result?.isIntact && result.fingerprint && (
-          <p>
-            Newest fingerprint: <code>{result.fingerprint}</code>. Write it down. If you enter it here
-            later, the check also proves that nothing up to now was removed or rewritten.
-          </p>
+
+        {!entries && !error && <p>Loading the activity…</p>}
+        {entries?.length === 0 && <p className="quiet">Nothing has happened yet. Bookings will show up here.</p>}
+        <ul className="log">
+          {entries?.map((entry) => (
+            <li key={entry.number} className={entry.number === result?.brokenAt ? 'log-broken' : undefined}>
+              <span className="log-number">{entry.number}</span>
+              <div>
+                <strong>{SENTENCES[entry.action](entry)}</strong>
+                {entry.start && (
+                  <span>{formatWhen(entry.start)} to {formatWhen(entry.end)}: {entry.purpose}</span>
+                )}
+              </div>
+              <div className="quiet">
+                <time dateTime={entry.at}>{formatWhen(entry.at)}</time>
+                <code>{entry.fingerprint}</code>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {/* Entries count down to 1, so a higher number at the bottom means there are more. */}
+        {entries?.at(-1)?.number > 1 && (
+          <button type="button" className="button button-secondary" onClick={loadOlder}>Show older activity</button>
         )}
       </div>
-      {error && (
-        <div>
-          <p className="form-message error" role="alert">{error}</p>
-          {!entries && <button type="button" className="button" onClick={load}>Try again</button>}
-        </div>
-      )}
-
-      {!entries && !error && <p>Loading the activity…</p>}
-      {entries?.length === 0 && <p className="quiet">Nothing has happened yet. Bookings will show up here.</p>}
-      <ul className="log">
-        {entries?.map((entry) => (
-          <li key={entry.number} className={entry.number === result?.brokenAt ? 'log-broken' : undefined}>
-            <span className="quiet">{entry.number}</span>
-            <div>
-              <strong>{SENTENCES[entry.action](entry)}</strong>
-              {entry.start && (
-                <span>{formatWhen(entry.start)} to {formatWhen(entry.end)}: {entry.purpose}</span>
-              )}
-            </div>
-            <div className="quiet">
-              <time dateTime={entry.at}>{formatWhen(entry.at)}</time>
-              <code>{entry.fingerprint}</code>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {/* Entries count down to 1, so a higher number at the bottom means there are more. */}
-      {entries?.at(-1)?.number > 1 && (
-        <button type="button" className="button button-secondary" onClick={loadOlder}>Show older activity</button>
-      )}
-    </div>
+    </>
   );
 }
