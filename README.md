@@ -45,22 +45,28 @@ If someone edits an old entry in the log, the check finds it. Here one was chang
 | Frontend | React 19, React Router, Vite |
 | Tests | Node's built-in test runner, Supertest, in-memory MongoDB |
 
-## Architecture
+## How it is built
 
-```
-React (frontend/src)
-   |  JSON over HTTP, with a login token
-Routes        which URL runs what, and who is allowed
-Controllers   check the input, send the reply
-Services      the rules
-Models        the data and its indexes
-   |
-MongoDB
-```
-
-Each booking stores the 30-minute slots it covers. A unique index on server + slot means MongoDB refuses a second active booking for any of them, so there is no gap between checking and saving. [How it works](docs/HOW_IT_WORKS.md) explains this in more detail.
+The React website asks an Express API for its data, and the API keeps it in MongoDB. Each booking stores the 30-minute slots it covers. A unique index on server + slot means MongoDB refuses a second active booking for any of them, so there is no gap between checking and saving.
 
 The idea grew out of my [restaurant reservation project](https://github.com/abhilashstack-00/Project-Restaurant_Reservation_System), which stops double bookings for fixed time slots. EnvBook is new code and handles bookings of any length.
+
+## Documents
+
+| File | What it answers |
+|---|---|
+| [ABSTRACT.md](ABSTRACT.md) | What is the project about, in short? |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | What are the parts, what is stored, and which requests does the API answer? |
+| [METHODOLOGY.md](METHODOLOGY.md) | Why was it built this way, and how was it tested? |
+| [PROTOCOL.md](PROTOCOL.md) | How can I repeat the tests? |
+| [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md) | What have others written, what did the tests show, and what is still unknown? |
+| [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | What does the code do, file by file? |
+
+## Test results
+
+All 59 automated tests pass. In ten rounds, 20 people sent overlapping bookings at the same moment, and only one booking was accepted each time. Without the unique index, all 20 were.
+
+No real team has used EnvBook yet. [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md) has all the results and says what they can't show.
 
 ## Run it
 
@@ -129,32 +135,6 @@ The free plan stops the service after 15 minutes without visitors. The next visi
 cd backend
 npm test
 ```
-
-## API
-
-Every route except health, register and login needs an `Authorization: Bearer <token>` header. The deploy check takes the deploy key in place of the token.
-
-| Method and path | Who | What it does |
-|---|---|---|
-| `GET /api/health` | Anyone | Shows the API is running |
-| `POST /api/auth/register` | Anyone | Creates a developer account |
-| `POST /api/auth/login` | Anyone | Returns a token |
-| `GET /api/auth/me` | Logged in | The current user |
-| `PATCH /api/auth/me` | Logged in | Saves your GitHub username |
-| `GET /api/board?from=&to=` | Logged in | Every server's status and bookings |
-| `POST /api/bookings` | Logged in | Books a server |
-| `GET /api/bookings/mine` | Logged in | Your upcoming bookings |
-| `POST /api/bookings/:id/release` | Owner or admin | Ends a booking early |
-| `POST /api/bookings/:id/extend` | Owner or admin | Adds 30 minutes to a booking |
-| `GET /api/suggestions?purpose=&minutes=&from=&to=` | Logged in | The best free slots for a purpose |
-| `POST /api/deploy-checks` | Deploy key | Says whether a person may deploy to a server now |
-| `GET /api/reports/usage` | Logged in | The numbers on the usage page |
-| `GET /api/log?before=` | Logged in | The activity log, newest first |
-| `GET /api/log/check?fingerprint=` | Logged in | Checks that no log entry was changed or removed |
-| `POST /api/servers` | Admin | Adds a server |
-| `DELETE /api/servers/:id` | Admin | Removes a server with no upcoming bookings |
-
-Errors look like `{ "message": "..." }` with a matching status: 400 for bad input, 401 not logged in, 403 not allowed, 404 not found, 409 conflict, 429 too many failed logins.
 
 ## Known limitations
 
