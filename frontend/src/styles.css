@@ -1,16 +1,18 @@
-/* Three colours, each with a fixed job. On the board, black is free time, purple is time
-   someone else has and lime is yours. Around it, purple is the top of every page and lime
-   is the button that the page is for. Red only appears when something went wrong. */
+/* One colour, one job. On the board, black is free time, silver is time someone else has and
+   gold is yours. A server that is in use right now has a copper name. Around the board, gold is
+   the button that the page is for, silver is small text and white is everything else. Red only
+   appears when something went wrong. The 3D door gets the same colours from home/colours.js. */
 :root {
   --black: #0a0a0a;
-  --purple: #8a2be2;
-  --lime: #bfff00;
-  --red: #ff6b6b;
-  --text: #ffffff;
-  --text-quiet: #b5adc0; /* only on black, because it is too faint on purple */
-  --line: #2b2434;
-  --control-line: #7b718c;
-  --empty-slot: #3a3047;
+  --silver: #bfccd3;
+  --gold: #f6bd45;
+  --white: #fff6e6;
+  --red: #ff5b30;
+  --top: #1b1f22; /* the top of every page */
+  --button: #2c3338;
+  --line: #272c2f;
+  --control-line: #7f8a90;
+  --empty-slot: #363d41;
   --edge: clamp(1rem, 3vw, 2.5rem); /* how far from the side everything starts */
   --server-width: calc(var(--edge) + 12.5rem);
   --pins: 0.5rem;
@@ -18,7 +20,7 @@
   color-scheme: dark;
   font-family: 'Archivo Variable', system-ui, sans-serif;
   line-height: 1.45;
-  color: var(--text);
+  color: var(--white);
   background: var(--black);
 }
 
@@ -37,11 +39,11 @@ a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
-:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
-::selection { color: var(--black); background: var(--lime); }
+:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+::selection { color: var(--black); background: var(--gold); }
 
 label { display: grid; gap: 0.3rem; font-size: 0.9rem; font-weight: 550; }
-label small { font-weight: 400; color: var(--text-quiet); }
+label small { font-weight: 400; color: var(--silver); }
 input, select, textarea {
   width: 100%;
   min-height: 2.75rem;
@@ -53,9 +55,9 @@ input, select, textarea {
   border-radius: 4px;
 }
 textarea { resize: vertical; overflow-wrap: anywhere; }
-:is(input, textarea)::placeholder { color: #958ba3; }
+:is(input, textarea)::placeholder { color: var(--control-line); }
 /* Without this, Chrome turns a saved email and password blue. */
-input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-color: var(--text); }
+input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-color: var(--white); }
 
 .button {
   justify-self: start;
@@ -63,13 +65,13 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   padding: 0.5rem 1.2rem;
   font-weight: 700;
   color: var(--black);
-  background: var(--lime);
+  background: var(--gold);
   border: 1px solid transparent;
   border-radius: 4px;
 }
-.button-secondary { color: var(--text); background: none; border-color: currentcolor; }
-.button-extend { color: var(--text); background: var(--purple); }
-.button:hover:not(:disabled) { color: var(--black); background: var(--text); }
+.button-secondary { color: var(--white); background: none; border-color: currentcolor; }
+.button-extend { color: var(--white); background: var(--button); }
+.button:hover:not(:disabled) { color: var(--black); background: var(--white); }
 .link-button {
   min-height: 2.75rem;
   padding: 0 0.3rem;
@@ -79,9 +81,9 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   border: 0;
 }
 
-.quiet { color: var(--text-quiet); }
+.quiet { color: var(--silver); }
 .form-message { min-height: 1.45em; font-weight: 600; }
-.form-message.success { color: var(--lime); } /* only text, because a lime block looks like a button */
+.form-message.success { color: var(--gold); } /* only text, because a gold block looks like a button */
 .form-message.error {
   justify-self: start;
   width: fit-content;
@@ -108,14 +110,14 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
 }
 
 /* The top of every page: the header, then the headline with the page's own controls */
-.brand { font-size: 1.25rem; }
+.brand { font-size: 1.25rem; text-decoration: none; }
 .header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 1.75rem;
   padding: 0.6rem var(--edge);
-  background: var(--purple);
+  background: var(--top);
 }
 .header nav { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-right: auto; }
 .header nav a { padding: 0.6rem 0.9rem; font-weight: 600; text-decoration: none; border-radius: 4px; }
@@ -130,10 +132,8 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   gap: 1.25rem 2rem;
   padding: 1.25rem var(--edge) 2rem;
   margin-top: -1px; /* or a thin dark line can show under the header on a scaled screen */
-  background: var(--purple);
+  background: var(--top);
 }
-.page-head .quiet { color: inherit; }
-.page-head input { border-color: var(--black); }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; padding: 2rem var(--edge) 3rem; }
 /* A message that isn't there yet leaves no gap, and screen readers still announce it later. */
 .page > [role='status']:empty { position: absolute; }
@@ -148,7 +148,7 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   border: 0;
   border-radius: 4px;
 }
-.day-picker button:hover:not(:disabled) { color: var(--black); background: var(--text); }
+.day-picker button:hover:not(:disabled) { color: var(--black); background: var(--white); }
 
 /* A track is one server's day, with a socket for every half hour along the bottom. A booking
    is a card with one pin for each half hour, plugged into the sockets it covers. */
@@ -167,15 +167,14 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   border-right: 1px solid var(--line);
   box-shadow: 3px 0 var(--black); /* or a name would run into a card of the same colour beside it */
 }
-.server-taken { background: var(--purple); }
-.server-mine { color: var(--black); background: var(--lime); }
+.server-taken { background: linear-gradient(100deg, #98482a, #b05832 50%, #98482a); }
 .server-cell strong { font-size: 1.15rem; font-stretch: 110%; }
 .status { font-size: 0.9rem; font-stretch: 90%; }
 .board-key { display: flex; gap: 0.4rem; align-items: center; font-size: 0.85rem; font-weight: 600; }
 .board-key span { padding: 0.05rem 0.4rem; }
-.key-mine { color: var(--black); background: var(--lime); }
-.key-taken { background: var(--purple); }
-.board-key .key-now { border-left: 2px solid var(--text); }
+.key-mine { color: var(--black); background: var(--gold); }
+.key-taken { color: var(--black); background: var(--silver); }
+.board-key .key-now { border-left: 2px solid var(--white); }
 
 .track {
   --slots: 48;
@@ -196,11 +195,12 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   z-index: 2;
   width: 2px;
   pointer-events: none;
-  background: var(--text);
+  background: var(--white);
   box-shadow: 0 0 0 1px var(--black);
 }
 
-.card, .selection { --fill: var(--purple); position: absolute; inset-block: 0.4rem 0; }
+/* Booked time shines like metal: every card is lighter in the middle. */
+.card, .selection { position: absolute; inset-block: 0.4rem 0; }
 .card {
   z-index: 1;
   display: grid;
@@ -211,12 +211,12 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   line-height: 1.25;
   cursor: default;
   container-type: inline-size;
-  background: var(--fill);
+  color: var(--black);
+  background: linear-gradient(100deg, #9fabb3, #e6edf1 50%, #aab6bd);
   clip-path: inset(0 0 0 3px); /* the same gap as between two sockets */
   animation: plug-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
-.card-mine, .selection { --fill: var(--lime); }
-.card-mine { color: var(--black); }
+.card-mine, .server-mine { color: var(--black); background: linear-gradient(100deg, #f0ab33, #ffd673 50%, #f3b23c); }
 .card strong, .card span { padding: 0 0.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 5rem) {
   .card strong, .card span { padding: 0 0.15rem 0 0.4rem; font-stretch: 62%; }
@@ -225,11 +225,18 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   position: absolute;
   inset: auto 0 0;
   height: var(--pins);
-  background: repeating-linear-gradient(to right, var(--black) 0 3px, var(--fill) 3px calc(100% / var(--slots)));
+  background: repeating-linear-gradient(to right, var(--black) 0 3px, transparent 3px calc(100% / var(--slots)));
   content: '';
 }
 .selection { z-index: 2; pointer-events: none; }
-.selection::before { position: absolute; inset: 0 0 0 3px; border: 2px dashed var(--fill); content: ''; }
+.selection::before {
+  position: absolute;
+  inset: 0 0 0 3px;
+  border: 2px dashed var(--gold);
+  box-shadow: 0 0 0 1px var(--black), inset 0 0 0 1px var(--black); /* or it can't be seen on a silver card */
+  content: '';
+}
+.selection::after { background-color: var(--gold); }
 @keyframes plug-in {
   from { opacity: 0; translate: 0 -50%; }
 }
@@ -247,7 +254,7 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   gap: 0 1rem;
   padding: 0.55rem 0.8rem;
   color: var(--black);
-  background: var(--lime);
+  background: var(--gold);
 }
 .booking-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
@@ -260,9 +267,9 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
   padding: 1rem 0;
   border-top: 1px solid var(--line);
 }
-.score { font-size: 0.9rem; line-height: 1.2; color: var(--text-quiet); }
-.score strong { display: block; font-size: 2.4rem; font-weight: 800; font-stretch: 125%; line-height: 1; color: var(--text); }
-.suggestions ul { margin-top: 0.3rem; font-size: 0.9rem; color: var(--text-quiet); }
+.score { font-size: 0.9rem; line-height: 1.2; color: var(--silver); }
+.score strong { display: block; font-size: 2.4rem; font-weight: 800; font-stretch: 125%; line-height: 1; color: var(--white); }
+.suggestions ul { margin-top: 0.3rem; font-size: 0.9rem; color: var(--silver); }
 
 /* Usage page */
 .sample-note { max-width: 32rem; text-wrap: balance; }
@@ -280,7 +287,7 @@ input:autofill { box-shadow: inset 0 0 0 4rem var(--black); -webkit-text-fill-co
 
 table { border-collapse: collapse; }
 th { font-weight: 400; text-align: left; }
-thead th { font-size: 0.9rem; color: var(--text-quiet); }
+thead th { font-size: 0.9rem; color: var(--silver); }
 .server-hours { width: 100%; }
 .server-hours th, .server-hours td { padding: 0.55rem 1rem 0.55rem 0; }
 .server-hours tbody tr { border-top: 1px solid var(--line); }
@@ -292,7 +299,7 @@ thead th { font-size: 0.9rem; color: var(--text-quiet); }
   height: 1.25rem;
   margin-right: 0.5rem;
   vertical-align: middle;
-  background: var(--purple);
+  background: var(--silver);
   border-radius: 0 4px 4px 0;
 }
 
@@ -304,14 +311,14 @@ thead th { font-size: 0.9rem; color: var(--text-quiet); }
   height: 0;
   font-size: 0.85rem;
   line-height: 0;
-  color: var(--text-quiet);
+  color: var(--silver);
 }
 .tick::after { position: absolute; right: 0; left: 2.25rem; border-top: 1px solid var(--line); content: ''; }
 .hour { position: relative; z-index: 1; display: flex; flex: 1; align-items: end; justify-content: center; }
-.hour > span { position: absolute; top: 100%; padding-top: 0.3rem; font-size: 0.85rem; white-space: nowrap; color: var(--text-quiet); }
-.column { width: calc(100% - 2px); max-width: 24px; background: var(--purple); border-radius: 4px 4px 0 0; }
+.hour > span { position: absolute; top: 100%; padding-top: 0.3rem; font-size: 0.85rem; white-space: nowrap; color: var(--silver); }
+.column { width: calc(100% - 2px); max-width: 24px; background: var(--silver); border-radius: 4px 4px 0 0; }
 /* The hour that the line above the chart describes. */
-.hour-described .column { background: var(--lime); }
+.hour-described .column { background: var(--gold); }
 summary { width: fit-content; min-height: 2.75rem; padding: 0.6rem 0; cursor: pointer; }
 .hour-table :is(th, td) { padding: 0.15rem 2rem 0.15rem 0; }
 
@@ -333,7 +340,7 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
   position: absolute;
   inset: 0 auto 0 calc(1.375rem - 1.5px);
   width: 3px;
-  background: var(--purple);
+  background: var(--silver);
   content: '';
 }
 .log-number {
@@ -342,7 +349,8 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
   height: 2rem;
   place-content: center;
   font-weight: 700;
-  background: var(--purple);
+  color: var(--black);
+  background: var(--silver);
   border-radius: 3px;
 }
 .log li div { display: grid; align-content: start; }
@@ -350,7 +358,7 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
 .log strong { font-weight: 600; }
 /* The newest entry comes first, so the link above a broken one is the link to what came later. */
 .log li:has(+ .log-broken)::before { background: none; }
-.log-broken .log-number { color: var(--black); background: var(--red); }
+.log-broken .log-number { background: var(--red); }
 .log-broken strong { color: var(--red); }
 
 /* Account page */
@@ -368,34 +376,32 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
 }
 .server-list li div { display: grid; }
 .person-form { display: grid; flex: 0 1 20rem; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: end; }
-.shown-once { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--lime); border-radius: 4px; }
+.shown-once { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--gold); border-radius: 4px; }
 .copy-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: end; }
 
-/* Login and sign-up */
-.auth-page { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
-.auth-intro {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 2rem;
-  padding: clamp(1.25rem, 3vw, 2.5rem) 0;
-  overflow: hidden;
-  background: var(--purple);
+/* Login and sign-up: the door from the home page, still shut, and the form beside it */
+.auth-page { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 100vh; }
+.auth-page .brand {
+  position: absolute;
+  top: clamp(1.25rem, 3vw, 2.5rem);
+  left: var(--edge);
+  z-index: 1; /* on a phone held sideways, the door reaches up to the name */
 }
-.auth-intro .brand, .auth-intro h1 { padding: 0 var(--edge); }
-.auth-intro h1 { align-self: end; max-width: 17ch; font-size: clamp(1.9rem, 1rem + 2.7vw, 4.25rem); line-height: 1.02; }
-.auth-picture { display: grid; gap: 0.5rem; }
-.auth-picture .track { --slots: 16; min-height: 4rem; cursor: default; background-color: var(--black); }
-.auth-picture .card-mine { animation-delay: 0.6s; }
+.auth-door {
+  justify-self: center;
+  width: min(100%, 44rem, 96vh);
+  height: auto;
+  mask-image: radial-gradient(closest-side, #000 88%, transparent);
+}
 .auth-form {
   display: grid;
   gap: 1.1rem;
-  align-content: center;
   width: 100%;
   max-width: 26rem;
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }
-.auth-form h2 { font-size: 1.75rem; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; }
+.auth-form h1 { font-size: 1.75rem; }
 
 @media (max-width: 48rem) {
   :root { --server-width: 8.5rem; }
@@ -418,9 +424,10 @@ code { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; 
   .fields label:first-child { grid-column: 1 / -1; }
   .suggestions > li { grid-template-columns: 4.5rem minmax(0, 1fr); }
   .suggestions .button { grid-column: 2; }
-  .auth-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .auth-picture .track { min-height: 2.5rem; }
-  .auth-form { align-content: start; padding-inline: var(--edge); }
+  .auth-page { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .auth-page .brand { position: static; justify-self: start; margin: 1rem var(--edge) 0; }
+  .auth-door { width: min(100%, 36vh); }
+  .auth-form { padding: 1.25rem var(--edge) 2rem; }
 }
 
 @media (max-width: 30rem) {

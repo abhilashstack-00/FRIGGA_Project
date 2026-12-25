@@ -5,6 +5,7 @@ import { AccountPage } from './pages/AccountPage.jsx';
 import { ActivityPage } from './pages/ActivityPage.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
 import { BoardPage } from './pages/BoardPage.jsx';
+import { HomePage } from './pages/HomePage.jsx';
 import { PeoplePage } from './pages/PeoplePage.jsx';
 import { ServersPage } from './pages/ServersPage.jsx';
 import { UsagePage } from './pages/UsagePage.jsx';
@@ -26,6 +27,7 @@ export function App() {
   if (!user) {
     return (
       <Routes>
+        <Route path="/" element={<HomePage />} />
         <Route path="/register" element={<AuthPage key="register" mode="register" />} />
         <Route path="*" element={<AuthPage key="login" mode="login" />} />
       </Routes>

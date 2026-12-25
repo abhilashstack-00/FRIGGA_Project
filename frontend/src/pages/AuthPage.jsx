@@ -2,14 +2,6 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
-// A small picture of the board, 16 half hours wide. Each booking is [first slot, slots, is it yours].
-const PICTURE_SLOTS = 16;
-const PICTURE = [
-  [[1, 5], [10, 6]],
-  [[0, 4], [4, 5, true], [12, 4]],
-  [[6, 4], [13, 3]],
-];
-
 // Login and sign-up are nearly the same form, so one component does both.
 export function AuthPage({ mode }) {
   const isRegister = mode === 'register';
@@ -37,36 +29,17 @@ export function AuthPage({ mode }) {
 
   return (
     <main className="auth-page">
-      <div className="auth-intro">
-        <span className="brand">EnvBook</span>
-        <h1>Know who has the test server before you deploy to it.</h1>
-        <div className="auth-picture" aria-hidden="true">
-          {PICTURE.map((bookings, row) => (
-            <div key={row} className="track">
-              {bookings.map(([first, slots, isMine]) => (
-                <div
-                  key={first}
-                  className={isMine ? 'card card-mine' : 'card'}
-                  style={{
-                    left: `${(first / PICTURE_SLOTS) * 100}%`,
-                    width: `${(slots / PICTURE_SLOTS) * 100}%`,
-                    '--slots': slots,
-                  }}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
+      <Link to="/" className="brand">EnvBook</Link>
+      <img className="auth-door" src="/stills/door.webp" alt="" width="900" height="900" />
       {isRegister && !inviteToken ? (
         <div className="auth-form">
-          <h2>You need an invite</h2>
+          <h1>You need an invite</h1>
           <p>Ask an admin of your team for an invite link, and open it to create your account.</p>
           <p className="quiet">Already have an account? <Link to="/login">Log in</Link></p>
         </div>
       ) : (
         <form className="auth-form" onSubmit={submit}>
-          <h2>{isRegister ? 'Create your account' : 'Log in'}</h2>
+          <h1>{isRegister ? 'Create your account' : 'Log in'}</h1>
           {isRegister && (
             <label>
               Name

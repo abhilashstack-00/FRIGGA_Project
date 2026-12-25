@@ -17,7 +17,7 @@ flowchart LR
 
 | Part | Where | What it does |
 |---|---|---|
-| Website | `frontend/src` | Shows the board, the forms, the usage charts and the activity log |
+| Website | `frontend/src` | Shows the home page, the board, the forms, the usage charts and the activity log |
 | API | `backend/src` | Checks who is asking, applies the rules, and reads and writes the data |
 | Database | MongoDB | Stores the data and refuses bookings that overlap |
 | Deploy check | `deploy-check.mjs` | Runs in a team's pipeline and asks the API whether a person may deploy |

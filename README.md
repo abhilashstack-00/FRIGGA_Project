@@ -23,6 +23,7 @@ Teams often share a few test servers. Two people deploy to the same one, overwri
 - **Activity log:** every booking, refusal, change and deploy check is recorded, and one button shows whether an old entry was edited or removed.
 - **Invite links:** only people an admin has invited can create an account. Each link works once, for 7 days.
 - **Roles:** developers book servers. Admins also add and remove them, and invite people.
+- **Home page in 3D:** before the login, a vault door explains the project. Cut a key for a time and try it in the lock. Phones get still pictures.
 
 When the time is taken, the app says who has the server and until when:
 
@@ -45,6 +46,7 @@ If someone edits an old entry in the log, the check finds it. Here one was chang
 | Database | MongoDB, Mongoose |
 | API | Node.js, Express 5, JWT, bcrypt |
 | Frontend | React 19, React Router, Vite |
+| Home page in 3D | Three.js, GSAP, Lenis, and photos of real materials from [Poly Haven](https://polyhaven.com) |
 | Tests | Node's built-in test runner, Supertest, in-memory MongoDB |
 
 ## How it is built

@@ -164,10 +164,38 @@ Sign-up ignores any `role` in the request, so nobody can make themselves an admi
 
 Code anywhere in the backend can `throw new ApiError(409, 'message')`. Express passes it to `handleError` in `middleware/errors.js`, which turns it into a JSON reply. Unexpected errors are logged and the user sees a general message, so no internal details leak out.
 
+## How the home page works
+
+Before the login, people see `frontend/src/pages/HomePage.jsx`: a vault door that is also a 24-hour clock. They cut a key for a time and try it in the lock. If the time is taken, the key doesn't turn. After that, the door explains the other parts of the project.
+
+It is a normal page with one section of text for every stop. The 3D door lies behind the text and doesn't scroll. `walk.js` checks how far the page is scrolled, and shows the door the way it looks at that place.
+
+| File in `frontend/src/home` | Job |
+|---|---|
+| `stops.js` | What the door looks like at each stop |
+| `walk.js` | The way from stop to stop, the key in the lock, and the mouse |
+| `door.js` | Puts the door, the key and the room together, and draws them |
+| `painted.js` | Lays the painted light on the shapes |
+| `shapes.js`, `key.js`, `board.js` | The parts of the vault |
+| `lights.js` | Everything that lights up, such as a taken time in red |
+| `views.js`, `colours.js` | Where the visitor stands, and the colours |
+| `day.js`, `finder.js` | The example bookings, and the formula of the slot finder |
+
+**How can a normal laptop draw this?** Lamps, shadows and glow are too much work to calculate 60 times a second. So `frontend/paint` calculates them once and saves the result as pictures in `public/light`. The page only lays these pictures on the shapes, and it only draws when something has changed. After changing a colour, a shape or a view, run `npm run paint` in `frontend` to make the pictures again. This needs Windows with Edge or Chrome.
+
+**Does it slow down the other pages?** No. The 3D part is a file of its own, and only the home page loads it.
+
+**What do phones get?** Still pictures of the same door, from `public/stills`. Computers without a graphics chip get them too. People who have switched off animations in their system keep the 3D door, but it goes from stop to stop without moving in between.
+
+**Are the bookings on the door real?** No. Nobody should see a team's bookings without a login, so the door shows an example day.
+
+[Three.js](https://threejs.org) draws the door, [GSAP](https://gsap.com) moves its parts, and [Lenis](https://lenis.dev) makes the scrolling smooth. The concrete, the metal and the light of the studio are photos from [Poly Haven](https://polyhaven.com), which are free for any use.
+
 ## The frontend
 
 | File | Job |
 |---|---|
+| `pages/HomePage.jsx` | What people see before they log in. The 3D door is in `home` |
 | `context/AuthContext.jsx` | Who is logged in, shared with every component |
 | `hooks/useBoard.js` | Loads the board, then reloads it every 30 seconds |
 | `pages/BoardPage.jsx` | Holds the chosen server, time and length, and passes them down |

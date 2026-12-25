@@ -10,7 +10,8 @@ export function useAuth() {
 // Holds the logged-in user and shares them with every component.
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Without a saved token there is nothing to wait for, so the home page shows at once.
+  const [isLoading, setIsLoading] = useState(() => Boolean(tokenStore.get()));
   const [loadError, setLoadError] = useState('');
 
   const logout = useCallback(() => {
