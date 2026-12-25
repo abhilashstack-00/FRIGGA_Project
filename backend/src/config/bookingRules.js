@@ -8,3 +8,6 @@ export const SLOT_MS = SLOT_MINUTES * 60 * 1000;
 
 export const MAX_BOOKING_HOURS = 12;
 export const MAX_DAYS_AHEAD = 14;
+
+// How long a deployment takes, if the pipeline doesn't say. The booking has to last that long.
+export const DEPLOY_MINUTES = 5;

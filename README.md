@@ -17,10 +17,10 @@ Teams often share a few test servers. Two people deploy to the same one, overwri
 - **Release early:** finished sooner? Give the server back, and someone else can book the rest of the time.
 - **Extend:** add 30 minutes to a booking, as long as nobody has the server next and it stays within 12 hours.
 - **Slot suggestions:** say what you need a server for, and Envault suggests up to three servers, each with a score and the reasons for it.
-- **Deploy check:** one command in your pipeline stops a deployment unless the person who started it has the server booked.
+- **Deploy check:** one command in your pipeline stops a deployment unless the person who started it has the server booked for as long as it takes.
 - **Login guard:** on a Linux test server, only the person who has it booked can log in with SSH. See [login-guard](login-guard/README.md).
 - **Usage page:** the last 28 days in numbers: hours used per server, busy hours, hours given back early and clashes stopped.
-- **Activity log:** every booking, refusal, change and deploy check is recorded, and one button shows whether an old entry was edited or removed.
+- **Activity log:** every booking, refusal, change and deploy check is recorded, and one button shows whether an entry was edited, removed or never saved.
 - **Invite links:** only people an admin has invited can create an account. Each link works once, for 7 days.
 - **Roles:** developers book servers. Admins also add and remove them, and invite people.
 - **Home page in 3D:** before the login, a vault door explains the project. Cut a key for a time and try it in the lock. Phones get still pictures.
@@ -47,7 +47,7 @@ If someone edits an old entry in the log, the check finds it. Here one was chang
 | API | Node.js, Express 5, JWT, bcrypt |
 | Frontend | React 19, React Router, Vite |
 | Home page in 3D | Three.js, GSAP, Lenis, and photos of real materials from [Poly Haven](https://polyhaven.com) |
-| Tests | Node's built-in test runner, Supertest, in-memory MongoDB |
+| Tests | Node's built-in test runner, Supertest, in-memory MongoDB, and a hidden Edge or Chrome for the website |
 
 ## How it is built
 
@@ -69,7 +69,7 @@ The idea grew out of my [restaurant reservation project](https://github.com/abhi
 
 ## Test results
 
-All 70 automated tests pass. In ten rounds, 20 people sent overlapping bookings at the same moment, and only one booking was accepted each time. Without the unique index, all 20 were.
+All 87 automated tests pass, 78 for the API and 9 for the website. In ten rounds, 20 people sent overlapping bookings at the same moment, and only one booking was accepted each time. Without the unique index, all 20 were.
 
 No real team has used Envault yet. [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md) has all the results and says what they can't show.
 
@@ -103,6 +103,8 @@ With the backend running, open a third terminal in the main folder. In the demo 
 node deploy-check.mjs Staging priya@example.com
 node deploy-check.mjs Staging rahul@example.com
 ```
+
+The booking also has to last until the deployment is done. Envault asks for 5 minutes. If yours takes longer, say so with `--minutes 20`, for example.
 
 [docs/deploy-example.yml](docs/deploy-example.yml) shows it in a GitHub pipeline. For that, Envault has to be online with a `DEPLOY_KEY`, and people add their GitHub username on the Account page.
 
@@ -141,9 +143,17 @@ cd backend
 npm test
 ```
 
+The website has its own tests. They need Edge or Chrome, because they click through the website in a hidden browser window. They start the API themselves, so run `npm install` in both folders first:
+
+```bash
+cd frontend
+npm test
+```
+
 ## Known limitations
 
 - The deploy check only works in a pipeline that runs it. Someone can take it out of the pipeline, and without the [login guard](login-guard/README.md) they can also copy files to the server by hand.
+- The deploy check believes the number of minutes in the command. A deployment that takes longer can still run into someone else's booking.
 - All pipelines share one deploy key, and Envault doesn't check that a GitHub username is really yours.
 - The slot finder compares words, not meaning. "Load run" and "stress test" are different work to it. The weights are our own choice. It only looks at the day shown on the board.
 - Someone who can write to the database could rewrite the whole log. Only a fingerprint that was saved somewhere else shows this.
@@ -155,7 +165,6 @@ npm test
 - There is no password reset.
 - An account is locked for 15 minutes after 10 failed logins. This stops password guessing, but someone could also lock another person out on purpose. The count is kept in memory, so a restart clears it.
 - The login token is kept in `localStorage`, so a script injected into the page could read it.
-- If an admin removes a server at the exact moment someone books it, the booking can be saved on the removed server.
 
 ## AI development experience
 

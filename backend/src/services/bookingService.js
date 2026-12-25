@@ -2,7 +2,7 @@ import { MAX_BOOKING_HOURS, MAX_DAYS_AHEAD, SLOT_MINUTES } from '../config/booki
 import { Booking } from '../models/Booking.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isOnSlotBoundary, slotsBetween, slotStart } from '../utils/slots.js';
-import { record } from './logService.js';
+import { record, recordChange } from './logService.js';
 import { findActiveServer } from './serverService.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -52,9 +52,17 @@ export async function createBooking({ user, serverId, start, end, purpose }) {
   try {
     // There is no "is it free?" check before this line on purpose. Two requests could
     // both pass such a check and then both save. The unique index decides instead.
-    const booking = await Booking.create({ server: server._id, user: user._id, purpose, start, end, slots });
+    const booking = await Booking.create({
+      server: server._id, user: user._id, purpose, start, end, slots, unlogged: 1,
+    });
+    try {
+      await findActiveServer(serverId); // an admin may have just removed it, see removeServer
+    } catch (error) {
+      await booking.deleteOne();
+      throw error;
+    }
     await booking.populate('user', 'name');
-    await record('booked', { person: user.name, server: server.name, start, end, purpose });
+    await recordChange(booking, 'booked', { person: user.name, server: server.name, start, end, purpose });
     return formatBooking(booking);
   } catch (error) {
     if (error.code === DUPLICATE_KEY) {
@@ -85,9 +93,9 @@ async function slotTakenError({ user, server, start, end, purpose, slots }) {
 // The log names a second person only if someone else was involved.
 const otherThan = (user, person) => (person.id === user.id ? null : person.name);
 
-function recordChange(action, booking, user) {
+function recordBookingChange(action, booking, user) {
   const { user: owner, start, end, purpose } = formatBooking(booking);
-  return record(action, {
+  return recordChange(booking, action, {
     person: user.name, server: booking.server.name, start, end, purpose,
     otherPerson: otherThan(user, owner),
   });
@@ -113,7 +121,7 @@ export async function releaseBooking({ bookingId, user }) {
 
   const booking = await Booking.findOneAndUpdate(
     filter,
-    { $set: { status: 'released', releasedAt: now } },
+    { $set: { status: 'released', releasedAt: now }, $inc: { unlogged: 1 } },
     { returnDocument: 'after' }
   )
     .populate('user', 'name')
@@ -126,7 +134,7 @@ export async function releaseBooking({ bookingId, user }) {
     }
     throw new ApiError(409, 'This booking has already been released or has ended.');
   }
-  await recordChange('released', booking, user);
+  await recordBookingChange('released', booking, user);
 }
 
 export async function extendBooking({ bookingId, user }) {
@@ -150,13 +158,13 @@ export async function extendBooking({ bookingId, user }) {
   try {
     const updated = await Booking.findOneAndUpdate(
       { _id: bookingId, status: 'active', end: booking.end },
-      { $set: { end: nextEnd }, $push: { slots: nextSlot } },
+      { $set: { end: nextEnd }, $push: { slots: nextSlot }, $inc: { unlogged: 1 } },
       { returnDocument: 'after' }
     )
       .populate('user', 'name')
       .populate('server', 'name');
     if (!updated) throw new ApiError(409, 'This booking changed while you were extending it. Please try again.');
-    await recordChange('extended', updated, user);
+    await recordBookingChange('extended', updated, user);
   } catch (error) {
     if (error.code === DUPLICATE_KEY) {
       throw await slotTakenError({

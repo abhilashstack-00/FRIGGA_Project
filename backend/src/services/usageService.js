@@ -14,13 +14,19 @@ export function findRecentBookings(now) {
   return Booking.find({ start: { $gte: historyStart(now), $lte: now } }).lean();
 }
 
-// The half hours in which a booking really kept the server busy. A booking that was released
-// early counts up to that moment, and one that is still running counts up to now.
-function usedSlots(booking, now) {
-  return booking.slots.filter((slot) => slot < (booking.releasedAt ?? now));
-}
+// If a server is released at 2:10 and booked again at 2:15, two bookings share the half hour from
+// 2:00. It is still only one half hour, so these count each one once.
+const distinct = (slots) => [...new Map(slots.map((slot) => [slot.getTime(), slot])).values()];
 
-export const usedHours = (booking, now) => usedSlots(booking, now).length * SLOT_HOURS;
+// The half hours in which the bookings of one server really kept it busy. A booking that was
+// released early counts up to that moment, and one that is still running counts up to now.
+const usedSlots = (bookings, now) =>
+  distinct(bookings.flatMap(({ slots, releasedAt }) => slots.filter((slot) => slot < (releasedAt ?? now))));
+
+const givenBackSlots = (bookings) =>
+  distinct(bookings.flatMap(({ slots, releasedAt }) => slots.filter((slot) => releasedAt && slot >= releasedAt)));
+
+export const usedHours = (bookings, now) => usedSlots(bookings, now).length * SLOT_HOURS;
 
 // A clash is someone trying to use a server while another person had it. Trying again for
 // the same time doesn't make it a new clash, so each one is counted once.
@@ -51,22 +57,20 @@ export async function getUsage(now = new Date()) {
     countClashes(now),
   ]);
 
-  const rows = new Map(
-    servers.map(({ _id, name, isActive }) => [String(_id), { id: String(_id), name, isActive, hours: 0, bookings: 0 }])
-  );
   // The hours used in each half hour of the day, counted in UTC because the API doesn't
   // know where its users are. The browser turns them into local time.
   const halfHours = new Array(SLOTS_PER_DAY).fill(0);
   let hoursGivenBack = 0;
 
-  for (const booking of bookings) {
-    const used = usedSlots(booking, now);
-    const row = rows.get(String(booking.server));
-    row.bookings += 1;
-    row.hours += used.length * SLOT_HOURS;
+  const bookingsOf = Map.groupBy(bookings, (booking) => String(booking.server));
+  const rows = servers.map(({ _id, name, isActive }) => {
+    const id = String(_id);
+    const own = bookingsOf.get(id) ?? [];
+    const used = usedSlots(own, now);
     for (const slot of used) halfHours[slotOfDay(slot)] += SLOT_HOURS;
-    if (booking.releasedAt) hoursGivenBack += (booking.slots.length - used.length) * SLOT_HOURS;
-  }
+    hoursGivenBack += givenBackSlots(own).length * SLOT_HOURS;
+    return { id, name, isActive, hours: used.length * SLOT_HOURS, bookings: own.length };
+  });
 
   return {
     days: HISTORY_DAYS,
@@ -78,7 +82,7 @@ export async function getUsage(now = new Date()) {
       clashes,
     },
     // Removed servers stay in the list while they have bookings, so the hours add up.
-    servers: [...rows.values()]
+    servers: rows
       .filter((row) => row.isActive || row.bookings > 0)
       .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name)),
     halfHours,

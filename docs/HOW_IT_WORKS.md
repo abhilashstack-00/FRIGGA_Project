@@ -53,16 +53,26 @@ Both are in `bookingService.js`, and both change the booking with a single `find
 
 **Why not read the booking, change it and save it?** Someone could release it between the read and the save, and the app would still say it was extended.
 
+## Removing a server
+
+A server that still has bookings can't be removed. But what if someone books it while an admin removes it? The unique index can't help, because a server and a booking are two different documents.
+
+So both sides write first and look afterwards. `serverService.js` hides the server and then looks for bookings. `bookingService.js` saves the booking and then looks whether the server is still there. Whoever comes second sees what the other one did, and takes their own step back. In the worst case both do, and then the server stays and the booking has to be made again.
+
+**Why not look first and then write?** Both could look before either one writes. That is the same race condition as with two bookings.
+
 ## How the deploy check works
 
 A pipeline is a list of steps that a tool such as GitHub Actions runs to put new code on a server. If a step ends with an error, the steps after it don't run. Envault uses that.
 
 1. The pipeline runs `deploy-check.mjs` with the name of the server, before the step that deploys.
 2. The script sends `POST /api/deploy-checks` with the server, the person and the deploy key. On GitHub, the person is whoever started the pipeline.
-3. `deployService.js` looks for a booking on that server that is running now. If it belongs to that person, the answer is 200. If someone else has the server, or nobody booked it, the answer is 409.
+3. `deployService.js` looks for a booking on that server that is running now. If it belongs to that person and lasts until the deployment is done, the answer is 200. If someone else has the server, nobody booked it or the time is too short, the answer is 409.
 4. For anything but a 200, the script prints the reason and ends with exit code 1. That stops the pipeline.
 
 **Why a key and not a login?** A pipeline isn't a person, so it has no password. It sends a secret key that only Envault and the pipeline know. The key opens nothing except this one check.
+
+**How does it know how long a deployment takes?** The pipeline says it, for example with `--minutes 10`. Without that, Envault asks for 5 minutes. If the next booking belongs to the same person, both count together.
 
 **What if Envault is down?** Then the script stops the deployment. It can't know who has the server, and letting everyone through would be a guess.
 
@@ -78,6 +88,8 @@ The deploy check only covers pipelines. The login guard covers people who log in
 **Why does each server have its own key?** If one is stolen, it only shows who has that one server. Only its hash is stored, so the database doesn't give any key away.
 
 **Why does the guard also run every minute?** SSH only asks at the login. Someone who is already in would otherwise stay after their booking ends.
+
+**What about jobs that are planned for later?** Programs such as `cron` start them without a login, so SSH never asks the guard. `install.sh` adds a line to the settings of `cron` and `at` in `/etc/pam.d`, and with it they refuse every account under the guard.
 
 **Why the word `nobody`, and not an empty answer?** An empty page could also be a mistake somewhere on the way. The guard only ends sessions when Envault clearly said who may stay.
 
@@ -129,13 +141,15 @@ If someone changes the text of entry 5, its hash no longer fits. If they also ch
 
 **What if someone rewrites everything from entry 5 on?** Then all the hashes fit again. The same goes for removing only the newest entries. That is why the Activity page shows the newest fingerprint, which is the first 16 characters of the hash. If you wrote it down earlier, the check looks for it, and in a rewritten log it is gone.
 
+**What if an entry can't be saved?** The change stays, because the server really is booked, but the log must not hide that something is missing. So every booking and every server has a number called `unlogged`. It goes up together with the change, and down again once the entry is saved. If it is still up after 10 seconds, `checkLog` reports the server and the time as missing. A refusal or a deploy check changes nothing that could carry this number. There the request fails, and a deployment is stopped.
+
 **Is it a blockchain?** It uses the same idea of linking entries by their hashes. In a blockchain, many computers also keep copies and agree on them. Here one database holds the only copy.
 
 **Why are entries written one at a time?** Each one needs the hash of the entry before it. If two copies of the API write at once, the unique index on `number` refuses one of them, and it tries again.
 
 ## Where the usage numbers come from
 
-`backend/src/services/usageService.js` reads the bookings that started in the last 28 days and counts their half-hour slots. Slots after an early release don't count as used. They are the hours given back.
+`backend/src/services/usageService.js` reads the bookings that started in the last 28 days and counts their half-hour slots. Slots after an early release don't count as used. They are the hours given back. If a server is given back and booked again in the same half hour, that half hour counts once.
 
 Clashes come from the activity log: bookings and deployments that were refused because someone else had the server. If the same person tries the same thing five times, that is one clash.
 
@@ -181,7 +195,7 @@ It is a normal page with one section of text for every stop. The 3D door lies be
 | `views.js`, `colours.js` | Where the visitor stands, and the colours |
 | `day.js`, `finder.js` | The example bookings, and the formula of the slot finder |
 
-**How can a normal laptop draw this?** Lamps, shadows and glow are too much work to calculate 60 times a second. So `frontend/paint` calculates them once and saves the result as pictures in `public/light`. The page only lays these pictures on the shapes, and it only draws when something has changed. After changing a colour, a shape or a view, run `npm run paint` in `frontend` to make the pictures again. This needs Windows with Edge or Chrome.
+**How can a normal laptop draw this?** Lamps, shadows and glow are too much work to calculate 60 times a second. So `frontend/paint` calculates them once and saves the result as pictures in `public/light`. The page only lays these pictures on the shapes, and it only draws when something has changed. After changing a colour, a shape or a view, run `npm run paint` in `frontend` to make the pictures again. This needs Edge or Chrome, and has only been tried on Windows.
 
 **Does it slow down the other pages?** No. The 3D part is a file of its own, and only the home page loads it.
 
@@ -212,3 +226,5 @@ It is a normal page with one section of text for every stop. The 3D door lies be
 The chosen server and time live in `BoardPage`, not in the form, because both the board (by clicking) and the form (by selecting) can change them. React calls this "lifting state up".
 
 In development, Vite serves the website and passes every `/api` request on to the backend. Online, the backend serves the finished website itself (`app.js`), so both have one address and one service to run.
+
+The tests in `frontend/test` build the website and use it in a hidden browser: they click, type and read what the page says. `tools/browser.mjs` controls that browser, for the tests and for `npm run paint`.

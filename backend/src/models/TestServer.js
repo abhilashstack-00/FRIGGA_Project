@@ -6,6 +6,8 @@ const testServerSchema = new mongoose.Schema(
     description: { type: String, trim: true, default: '' },
     // Removing a server only hides it, so its old bookings still make sense.
     isActive: { type: Boolean, default: true },
+    // How many changes to this server have no entry in the activity log yet, as in Booking.js.
+    unlogged: { type: Number, default: 0 },
     // The login guard on the server proves with this key which server it is. Only the hash is
     // stored, and select: false keeps it out of every query unless it is asked for.
     accessKeyHash: { type: String, select: false },

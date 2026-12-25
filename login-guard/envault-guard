@@ -35,9 +35,10 @@ case $1 in
     # Everything the person left running ends too. Otherwise it could go on working on the
     # server while someone else has it.
     for account in $(getent group envault | cut -d: -f4 | tr ',' ' '); do
-      if [[ $account != "$allowed" && $account != root ]] && pkill -KILL -u "$account"; then
-        echo "Ended the sessions of $account."
-      fi
+      [[ $account != "$allowed" && $account != root ]] || continue
+      # With this file, systemd would start the person's own jobs when the server restarts.
+      rm -f "/var/lib/systemd/linger/$account"
+      if pkill -KILL -u "$account"; then echo "Ended the sessions of $account."; fi
     done
     ;;
 esac

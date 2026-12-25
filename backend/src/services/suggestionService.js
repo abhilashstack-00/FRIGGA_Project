@@ -84,7 +84,7 @@ export async function suggestSlots({ purpose, minutes, from, to, now = new Date(
         end: new Date(end),
         waitMinutes: (start - firstStart) / MINUTE_MS,
         ...compareWords(purpose, server, history),
-        hoursUsed: history.reduce((sum, booking) => sum + usedHours(booking, now), 0),
+        hoursUsed: usedHours(history, now),
         // JSON has no Infinity, so the browser gets null when nothing is booked after it.
         freeMinutesAfter: next ? (next.start - end) / MINUTE_MS : Infinity,
       };

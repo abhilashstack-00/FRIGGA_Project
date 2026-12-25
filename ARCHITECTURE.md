@@ -58,6 +58,7 @@ erDiagram
     string description
     boolean isActive
     string accessKeyHash
+    number unlogged
   }
   INVITE {
     string name
@@ -73,6 +74,7 @@ erDiagram
     Date[] slots
     string status
     Date releasedAt
+    number unlogged
   }
   LOG_ENTRY {
     number number
@@ -90,6 +92,8 @@ erDiagram
 ```
 
 A booking stores the start of every half hour it covers. 2:00 to 3:30 becomes `[2:00, 2:30, 3:00]`. The made-up bookings of the demo are also marked with `isSample`.
+
+`unlogged` is 1 while a change waits for its entry in the log, and 0 after that. If it stays above 0, the entry was lost, and the log check says so.
 
 A log entry isn't linked to the user or the server. It copies their names, so it still says the same thing after a server has been removed.
 
@@ -127,10 +131,10 @@ Every route except health, register and login needs an `Authorization: Bearer <t
 | `POST /api/bookings/:id/release` | Owner or admin | Ends a booking early |
 | `POST /api/bookings/:id/extend` | Owner or admin | Adds 30 minutes to a booking |
 | `GET /api/suggestions?purpose=&minutes=&from=&to=` | Logged in | The best free slots for a purpose |
-| `POST /api/deploy-checks` | Deploy key | Says whether a person may deploy to a server now |
+| `POST /api/deploy-checks` | Deploy key | Says whether a person has a server now, for as long as the deployment takes |
 | `GET /api/reports/usage` | Logged in | The numbers on the usage page |
 | `GET /api/log?before=` | Logged in | The activity log, newest first |
-| `GET /api/log/check?fingerprint=` | Logged in | Checks that no log entry was changed or removed |
+| `GET /api/log/check?fingerprint=` | Logged in | Checks that no log entry was changed, removed or lost |
 | `POST /api/servers` | Admin | Adds a server |
 | `DELETE /api/servers/:id` | Admin | Removes a server with no upcoming bookings |
 | `POST /api/servers/:id/access-key` | Admin | Makes a new login key for the server and shows it once |
@@ -161,7 +165,7 @@ Errors look like `{ "message": "..." }` with a matching status: 400 for bad inpu
 |---|---|
 | The database can't be reached at the start | The API prints the reason and stops |
 | The database stops later | Requests fail after about 5 seconds with a general message. The details are only printed on the server |
-| An entry can't be added to the log | The booking stays, and the server prints which action is missing |
+| An entry can't be added to the log | A change that is already saved stays, and the log check says which booking or server has no entry. A refusal or a deploy check fails, so the deployment is stopped |
 | Envault doesn't answer a pipeline | The deploy check stops the deployment |
 | Envault doesn't answer a test server | The login guard refuses new logins. Open sessions stay open, and an admin can still log in |
 | The API restarts | The count of failed logins starts again. On a laptop without a `JWT_SECRET`, everyone also has to log in again |

@@ -11,15 +11,23 @@ const SENTENCES = {
   released: ({ person, server, otherPerson }) =>
     `${person} released ${otherPerson ? `${otherPerson}'s booking of ` : ''}${server}`,
   'deploy allowed': ({ person, server }) => `${person} was allowed to deploy to ${server}`,
-  'deploy stopped': ({ person, server, otherPerson }) =>
-    `${person} was stopped from deploying to ${server}, because ${otherPerson ? `${otherPerson} had it` : 'nobody had booked it'}`,
+  'deploy stopped': ({ person, server, otherPerson, start }) => {
+    const reason = start ? 'the booking was ending too soon' : 'nobody had booked it';
+    return `${person} was stopped from deploying to ${server}, because ${otherPerson ? `${otherPerson} had it` : reason}`;
+  },
   'server added': ({ person, server }) => `${person} added the server ${server}`,
   'server removed': ({ person, server }) => `${person} removed the server ${server}`,
 };
 
-function describeCheck({ isIntact, brokenAt, count, askedFor }) {
+const describeMissing = ({ server, start, end }) =>
+  (start ? `${server}, ${formatWhen(start)} to ${formatWhen(end)}` : `the server ${server}`);
+
+function describeCheck({ isIntact, brokenAt, count, askedFor, missing }) {
   if (brokenAt) return `The log is broken at entry ${brokenAt}. That entry was changed, or one is missing there.`;
   if (!isIntact) return 'The entry with this fingerprint is gone. Entries were removed, or the log was rewritten.';
+  if (missing.length > 0) {
+    return `The ${count} entries here are as they were written, but some are missing. They could not be saved at the time: ${missing.map(describeMissing).join('; ')}.`;
+  }
   if (count === 0) return 'The log is empty.';
   return `All ${count} entries are exactly as they were written${askedFor ? ', and the one you saved is still there' : ''}.`;
 }
@@ -84,7 +92,9 @@ export function ActivityPage() {
       <div className="page activity-page">
         <div role="status">
           {result && (
-            <p className={`form-message ${result.isIntact ? 'success' : 'error'}`}>{describeCheck(result)}</p>
+            <p className={`form-message ${result.isIntact && result.missing.length === 0 ? 'success' : 'error'}`}>
+              {describeCheck(result)}
+            </p>
           )}
           {result?.isIntact && result.fingerprint && (
             <p>

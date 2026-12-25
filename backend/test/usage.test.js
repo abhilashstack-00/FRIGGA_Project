@@ -41,6 +41,27 @@ test('it counts the time servers were really used', async () => {
   assert.equal(halfHours[slotOfDay(finished.slots[0])], 1);
 });
 
+test('a half hour counts once, even if several bookings share it', async () => {
+  const [priya, rahul] = [await createUser('Priya'), await createUser('Rahul')];
+  const [staging, qa] = [await createServer('Staging'), await createServer('QA')];
+  const start = slotsAgo(10);
+  const tenMinutesLater = new Date(start.getTime() + 10 * 60 * 1000);
+  // Booked for an hour and given back after 10 minutes, twice. Then Rahul takes the full hour.
+  await put(priya, staging, start, 2, { status: 'released', releasedAt: tenMinutesLater });
+  await put(priya, staging, start, 2, { status: 'released', releasedAt: tenMinutesLater });
+  await put(rahul, staging, start, 2);
+  await put(priya, qa, start, 2); // the same time on another server is another hour
+
+  const { totals, servers, halfHours } = await usage(priya);
+  assert.deepEqual([totals.bookings, totals.hours, totals.hoursGivenBack], [4, 2, 0.5]);
+  assert.deepEqual(servers.map(({ name, hours, bookings }) => [name, hours, bookings]), [['QA', 1, 1], ['Staging', 1, 3]]);
+  assert.equal(halfHours[slotOfDay(start)], 1);
+
+  const range = new URLSearchParams({ from: slotsAgo(0).toISOString(), to: slotsAgo(-4).toISOString() });
+  const { body } = await api.get(`/api/suggestions?purpose=Release&minutes=30&${range}`).set(priya.headers);
+  assert.deepEqual(body.suggestions.map(({ hoursUsed }) => hoursUsed), [1, 1]);
+});
+
 test('the same clash counts once, however often someone tries', async () => {
   const priya = await createUser('Priya');
   const rahul = await createUser('Rahul');

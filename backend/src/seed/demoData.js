@@ -7,7 +7,7 @@ import { record } from '../services/logService.js';
 import { slotsBetween, slotStart } from '../utils/slots.js';
 
 // Demo accounts for the in-memory development database only. All use this password.
-const DEMO_PASSWORD = 'demo-password';
+export const DEMO_PASSWORD = 'demo-password';
 
 // How busy each server was in the made-up weeks before today, and what for.
 const SAMPLE_WORK = {

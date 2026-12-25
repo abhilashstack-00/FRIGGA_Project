@@ -12,9 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # GitHub says who started this, so the command only needs the name of the server.
+      # GitHub says who started this, so the command only needs the name of the server and how
+      # long your deployment takes. The booking has to last until it is done.
       - name: Ask Envault who has Staging
-        run: node deploy-check.mjs Staging
+        run: node deploy-check.mjs Staging --minutes 10
         env:
           ENVAULT_URL: ${{ vars.ENVAULT_URL }}
           ENVAULT_DEPLOY_KEY: ${{ secrets.ENVAULT_DEPLOY_KEY }}

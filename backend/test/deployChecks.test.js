@@ -4,9 +4,12 @@ import { after, before, beforeEach, test } from 'node:test';
 import { app } from '../src/app.js';
 import { SLOT_MS } from '../src/config/bookingRules.js';
 import { env } from '../src/config/env.js';
+import { Booking } from '../src/models/Booking.js';
 import { LogEntry } from '../src/models/LogEntry.js';
 import { slotStart } from '../src/utils/slots.js';
-import { api, clearDatabase, createServer, createUser, startDatabase, stopDatabase } from './helpers.js';
+import {
+  api, clearDatabase, createServer, createUser, loseNextEntry, startDatabase, stopDatabase,
+} from './helpers.js';
 
 before(startDatabase);
 after(stopDatabase);
@@ -58,6 +61,54 @@ test('nobody may deploy without a booking that is running now', async () => {
   assert.equal((await deploy(body)).status, 409);
 });
 
+test('without a number of minutes, the booking has to last 5 more', async () => {
+  const priya = await createUser('Priya');
+  const start = slotStart(new Date());
+  // Bookings end on the half hour, so one that ends in 4 minutes goes straight to the database.
+  await Booking.create({
+    server: await createServer('Staging'), user: priya.id, purpose: 'Release check',
+    start, end: new Date(Date.now() + 4 * 60 * 1000), slots: [start],
+  });
+  const body = { server: 'Staging', person: 'priya@example.com' };
+
+  const stopped = await deploy(body);
+  assert.equal(stopped.status, 409);
+  assert.match(stopped.body.message, /ends within 4 minutes, and this deployment needs 5/);
+  assert.equal((await deploy({ ...body, minutes: 3 })).status, 200);
+
+  const entries = await LogEntry.find().sort({ number: 1 }).lean();
+  assert.deepEqual(entries.map(({ action, otherPerson }) => [action, otherPerson]), [
+    ['deploy stopped', null],
+    ['deploy allowed', null],
+  ]);
+});
+
+test('a longer deployment needs a longer booking, or a second one right after it', async () => {
+  const priya = await createUser('Priya');
+  const rahul = await createUser('Rahul');
+  const staging = await createServer('Staging');
+  const deployFor = (minutes) => deploy({ server: 'Staging', person: 'priya@example.com', minutes });
+
+  await bookNow(priya, staging); // ends in an hour or a little less
+  assert.equal((await deployFor(20)).status, 200);
+  assert.equal((await deployFor(61)).status, 409);
+
+  const next = await bookNow(rahul, staging, { from: 2 });
+  assert.equal((await deployFor(61)).status, 409);
+  await api.post(`/api/bookings/${next.id}/release`).set(rahul.headers);
+  await bookNow(priya, staging, { from: 2 });
+  assert.equal((await deployFor(61)).status, 200);
+});
+
+test('a deployment is not allowed if it can not be logged', async (t) => {
+  const priya = await createUser('Priya');
+  await bookNow(priya, await createServer('Staging'));
+  const body = { server: 'Staging', person: 'priya@example.com' };
+  loseNextEntry(t);
+  assert.equal((await deploy(body)).status, 500);
+  assert.equal((await deploy(body)).status, 200);
+});
+
 test('a GitHub username works in place of the email, in any case', async () => {
   const priya = await createUser('Priya');
   const rahul = await createUser('Rahul');
@@ -90,6 +141,9 @@ test('a wrong key, a login token and strange input are all refused', async () =>
   assert.equal((await deploy({ server: 'Nope', person: 'priya@example.com' })).status, 404);
   assert.equal((await deploy({ server: { $ne: null }, person: { $ne: null } })).status, 400);
   assert.equal((await deploy({})).status, 400);
+  for (const minutes of [0, -5, 1.5, 721, 'soon', '', null, { $gt: 0 }]) {
+    assert.equal((await deploy({ ...body, minutes })).status, 400, `minutes: ${JSON.stringify(minutes)}`);
+  }
   // The deploy key opens nothing else.
   assert.equal((await api.get('/api/board').set({ Authorization: `Bearer ${env.deployKey}` })).status, 401);
 });
@@ -115,17 +169,22 @@ test('the script ends with 0 when allowed and 1 in every other case', async (t) 
     }, (error, stdout, stderr) => resolve({ code: error?.code ?? 0, text: stdout + stderr }));
   });
 
-  const [allowed, stopped, wrongKey, unreachable, missing] = await Promise.all([
-    run(['Staging', 'priya@example.com']),
+  const [allowed, tooLong, stopped, wrongKey, unreachable, missing, misspelled] = await Promise.all([
+    run(['Staging', 'priya@example.com', '--minutes', '20']),
+    run(['Staging', 'priya@example.com', '--minutes=61']),
     run(['Staging', 'rahul@example.com']),
     run(['Staging', 'priya@example.com'], { ENVAULT_DEPLOY_KEY: 'wrong' }),
     run(['Staging', 'priya@example.com'], { ENVAULT_URL: 'http://localhost:1' }),
     run(['Staging']),
+    run(['Staging', 'priya@example.com', '--minute', '20']),
   ]);
-  assert.deepEqual([allowed.code, stopped.code, wrongKey.code, unreachable.code, missing.code], [0, 1, 1, 1, 1]);
+  const codes = [allowed, tooLong, stopped, wrongKey, unreachable, missing, misspelled].map(({ code }) => code);
+  assert.deepEqual(codes, [0, 1, 1, 1, 1, 1, 1]);
   assert.match(allowed.text, /^ALLOWED: Priya has Staging until/);
+  assert.match(tooLong.text, /^STOPPED: Your booking of Staging ends within .* and this deployment needs 61/);
   assert.match(stopped.text, /^STOPPED: Priya has Staging until .* for "Release check"/);
   assert.match(wrongKey.text, /deploy key/);
   assert.match(unreachable.text, /didn't answer/);
   assert.match(missing.text, /Say which server/);
+  assert.match(misspelled.text, /^STOPPED: Unknown option '--minute'/);
 });

@@ -34,6 +34,15 @@ install -m 644 sshd.conf "$settings"
 # With broken settings SSH would not start again, and nobody could log in.
 sshd -t || { rm "$settings"; stop 'SSH refused the new settings, so they were taken out again.'; }
 
+# cron and at start planned jobs without a login, so nobody would ask the guard. With this line
+# they refuse the accounts under the guard. Everyone else's jobs run as before.
+for service in cron crond atd; do
+  file=/etc/pam.d/$service
+  if [[ -f $file ]] && ! grep -q 'notingroup envault' "$file"; then
+    sed -i '1i account required pam_succeed_if.so quiet user notingroup envault' "$file"
+  fi
+done
+
 if [[ -d /run/systemd/system ]]; then
   install -m 644 envault-guard.service envault-guard.timer /etc/systemd/system/
   systemctl daemon-reload

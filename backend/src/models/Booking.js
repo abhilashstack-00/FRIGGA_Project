@@ -13,6 +13,9 @@ const bookingSchema = new mongoose.Schema(
     // "released" means the server was given back before the booking ended.
     status: { type: String, enum: ['active', 'released'], default: 'active' },
     releasedAt: { type: Date, default: null },
+    // How many changes to this booking have no entry in the activity log yet. It goes up in the
+    // same step as the change and down once the entry is saved, so a lost entry leaves a trace.
+    unlogged: { type: Number, default: 0 },
     // Only on the made-up bookings of the demo, so the usage page can say that they are.
     isSample: { type: Boolean },
   },

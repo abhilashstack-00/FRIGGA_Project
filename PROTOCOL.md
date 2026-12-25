@@ -24,13 +24,11 @@ npm ci
 
 ### Test 1. All automated tests
 
-In `backend`, run:
+1. In `backend`, run `npm test`.
+2. Go to the website with `cd ../frontend`. Run `npm ci`, and then `npm test`. These tests need Edge or Chrome, because they click through the website in a hidden browser window.
+3. Go back with `cd ../backend`.
 
-```bash
-npm test
-```
-
-**Expected:** `tests 70`, `pass 70` and `fail 0`. This takes about 15 seconds, and longer the first time.
+**Expected:** step 1 ends with `tests 78`, `pass 78` and `fail 0`. This takes about 15 seconds, and longer the first time. Step 2 ends with `tests 9`, `pass 9` and `fail 0` after about half a minute.
 
 ### Test 2. Twenty people book at the same moment
 
@@ -46,13 +44,7 @@ This shows what stops double bookings.
 ### Test 3. An edited log entry
 
 1. In `backend`, run `npm start` and wait for `API running on http://localhost:5000`.
-2. Open a second terminal in the `frontend` folder and run:
-
-   ```bash
-   npm ci
-   npm run dev
-   ```
-
+2. Open a second terminal in the `frontend` folder and run `npm run dev`.
 3. Open http://localhost:5173 and log in as `priya@example.com`. The password is in `backend/src/seed/demoData.js`.
 4. Open **Activity** and click **Check the log**.
 5. Open a third terminal in `backend` and run `npm run demo-tamper`. This changes a name in an old entry, directly in the demo database.
@@ -77,6 +69,7 @@ Do this and test 5 within an hour of `npm start`, because Priya's booking in the
 
    ```bash
    node deploy-check.mjs Staging priya@example.com
+   node deploy-check.mjs Staging priya@example.com --minutes 120
    node deploy-check.mjs Staging rahul@example.com
    node deploy-check.mjs "QA 2" priya@example.com
    ```
@@ -89,6 +82,7 @@ Do this and test 5 within an hour of `npm start`, because Priya's booking in the
 | Who and where | Answer | Exit code |
 |---|---|---|
 | Priya, Staging | `ALLOWED`, because Priya has it now | 0 |
+| Priya, Staging, for 120 minutes | `STOPPED`, because the booking ends before that | 1 |
 | Rahul, Staging | `STOPPED`, with Priya's name and the end of the booking | 1 |
 | Priya, QA 2 | `STOPPED`, because nobody has booked it | 1 |
 | Priya, Staging, without the backend | `STOPPED`, because Envault didn't answer | 1 |

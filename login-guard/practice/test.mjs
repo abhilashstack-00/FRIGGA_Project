@@ -99,6 +99,13 @@ try {
   await check("Rahul's key doesn't open Priya's account", () => refused('priya', 'rahul'));
   await check("Priya's key doesn't open Rahul's account", () => refused('rahul', 'priya'));
   await check('the admin gets in without a booking', () => allowed('admin'));
+
+  // Both plan the same job. What cron did with them is checked at the end, because it starts jobs
+  // on the full minute.
+  const planJob = (account) => ssh(account, `echo "* * * * * touch /tmp/job-of-${account}" | crontab -`);
+  await Promise.all([planJob('priya'), planJob('admin')]);
+  const hasRun = (account) => inServer('test', '-e', `/tmp/job-of-${account}`).then(() => true, () => false);
+
   await check("people on the server can't read its login key", () =>
     assert.rejects(ssh('priya', 'cat /etc/envault-guard.conf'), /Permission denied/));
 
@@ -135,6 +142,15 @@ try {
     await api('POST', '/bookings', { token: rahul, body });
     await allowed('rahul');
     await refused('priya');
+  });
+
+  await check("cron starts the job of the admin, but never the one that Priya planned", async () => {
+    for (let tries = 0; !(await hasRun('admin')); tries += 1) {
+      assert.ok(tries < 70, "The admin's job never started, so this shows nothing about Priya's");
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    assert.equal(await hasRun('priya'), false);
   });
 } finally {
   await run('docker', ['rm', '--force', SERVER]).catch(() => {});

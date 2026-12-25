@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 import { SLOT_MS } from '../src/config/bookingRules.js';
+import { Booking } from '../src/models/Booking.js';
 import { LogEntry } from '../src/models/LogEntry.js';
+import { TestServer } from '../src/models/TestServer.js';
 import { slotStart } from '../src/utils/slots.js';
-import { api, clearDatabase, createServer, createUser, startDatabase, stopDatabase } from './helpers.js';
+import {
+  api, clearDatabase, createServer, createUser, loseNextEntry, startDatabase, stopDatabase,
+} from './helpers.js';
 
 before(startDatabase);
 after(stopDatabase);
@@ -18,6 +22,11 @@ function book(user, serverId, { from = 0, slots = 2, purpose = 'Release check' }
 
 const check = async (user, fingerprint = '') =>
   (await api.get(`/api/log/check${fingerprint && `?fingerprint=${fingerprint}`}`).set(user.headers)).body;
+
+// The check gives an entry 10 seconds to arrive. This moves every change a minute into the past.
+const waitAMinute = () =>
+  Promise.all([Booking, TestServer].map((model) =>
+    model.collection.updateMany({}, { $set: { updatedAt: new Date(Date.now() - 60 * 1000) } })));
 
 // Fills the log with this many bookings, one after another.
 async function fillLog(count) {
@@ -54,7 +63,48 @@ test('every action is logged with who, what and when', async () => {
   );
   assert.equal(entries[2].purpose, 'Login fix');
   assert.equal(new Date(entries[3].end) - new Date(entries[1].end), SLOT_MS);
-  assert.equal((await check(rahul)).isIntact, true);
+  await waitAMinute();
+  assert.deepEqual(await check(rahul).then(({ isIntact, missing }) => [isIntact, missing]), [true, []]);
+});
+
+test('the check names every change whose entry could not be saved', async (t) => {
+  const admin = await createUser('Asha', 'admin');
+  const post = (path, body) => api.post(path).set(admin.headers).send(body);
+  const serverId = await createServer('Staging');
+  let booking;
+  const changes = [
+    ['Staging', async () => {
+      const reply = await book(admin, serverId);
+      booking = reply.body.booking;
+      return reply;
+    }],
+    ['Staging', () => post(`/api/bookings/${booking.id}/extend`)],
+    ['Staging', () => post(`/api/bookings/${booking.id}/release`)],
+    ['Staging', () => api.delete(`/api/servers/${serverId}`).set(admin.headers)],
+    ['QA', () => post('/api/servers', { name: 'QA' })],
+  ];
+  for (const [server, change] of changes) {
+    loseNextEntry(t);
+    assert.ok((await change()).ok); // the change itself still counts
+    assert.deepEqual((await check(admin)).missing, []); // its entry could still be on the way
+    await waitAMinute();
+    const { isIntact, missing } = await check(admin);
+    assert.deepEqual([isIntact, missing.map((change) => change.server)], [true, [server]]);
+    for (const model of [Booking, TestServer]) await model.updateMany({}, { unlogged: 0 });
+  }
+
+  // A lost entry doesn't hold up the ones after it.
+  assert.equal((await post('/api/servers', { name: 'Load test' })).status, 201);
+  assert.deepEqual(await LogEntry.distinct('server'), ['Load test']);
+});
+
+test('a lost entry is reported until the end, with the time of the booking', async (t) => {
+  const priya = await createUser('Priya');
+  loseNextEntry(t);
+  const { booking } = (await book(priya, await createServer('Staging'))).body;
+  await api.post(`/api/bookings/${booking.id}/release`).set(priya.headers); // this one is logged
+  await waitAMinute();
+  assert.deepEqual((await check(priya)).missing, [{ server: 'Staging', start: booking.start, end: booking.end }]);
 });
 
 test('20 people booking at the same moment leave a log with no gaps', async () => {
@@ -65,6 +115,7 @@ test('20 people booking at the same moment leave a log with no gaps', async () =
   assert.equal(replies.filter((reply) => reply.status === 201).length, 1);
   assert.deepEqual(await LogEntry.distinct('number'), Array.from({ length: 20 }, (_, i) => i + 1));
   assert.equal(await LogEntry.countDocuments({ action: 'refused' }), 19);
+  assert.equal(await Booking.countDocuments({ unlogged: { $ne: 0 } }), 0);
   assert.equal((await check(people[0])).isIntact, true);
 });
 

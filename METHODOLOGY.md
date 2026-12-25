@@ -4,20 +4,25 @@ This page explains how Envault was designed and tested, and why these methods we
 
 ## What can go wrong
 
-Envault has to handle these cases. Each one has at least one automated test in `backend/test`.
+Envault has to handle these cases. Each one has at least one automated test. Most are in `backend/test`, and the last one needs the practice server of the [login guard](login-guard/README.md#try-it-on-your-own-computer).
 
 | Case | What Envault does | Tested in |
 |---|---|---|
 | Two people book overlapping times at the same moment | The database accepts one booking and refuses the other | `bookings.test.js` |
+| An admin removes a server while someone books it | Both write first and look afterwards, so no booking stays on a removed server | `servers.test.js` |
 | Someone deploys to a server that another person has | The deploy check ends with an error, and that stops the pipeline | `deployChecks.test.js` |
+| Someone deploys shortly before their own booking ends | The pipeline says how long the deployment takes, and it is stopped if the booking is shorter | `deployChecks.test.js` |
 | Envault doesn't answer during a deployment | The deployment is stopped, because nobody can say who has the server | `deployChecks.test.js` |
 | Someone edits or removes an old log entry | The check finds the first entry that doesn't fit | `log.test.js` |
 | Someone rewrites the whole log | A fingerprint that was written down earlier can't be found any more | `log.test.js` |
+| An entry can't be saved in the log | A booking stays, and the check says that its entry is missing. A deployment is stopped | `log.test.js`, `deployChecks.test.js` |
+| Someone gives a server back and books it again in the same half hour | The usage page counts that half hour once | `usage.test.js` |
 | The slot finder suggests a time that the booking rules don't allow | It uses the same limits as a booking. If someone else takes the slot first, the booking is refused as usual | `suggestions.test.js` |
 | Someone guesses a password | The account is locked for 15 minutes after 10 wrong tries | `auth.test.js` |
 | Someone tries to sign up as an admin | The role in the request is ignored | `auth.test.js` |
 | Several people use one invite link at the same moment | The database accepts one account and refuses the others | `invites.test.js` |
 | Someone logs in to a server that another person has | Envault gives the server only the key of the person with the booking | `serverAccess.test.js` |
+| Someone plans a job on a server for a time when another person has it | The server refuses planned jobs of every account under the login guard | `login-guard/practice/test.mjs` |
 
 Some cases stay open. Someone with full control of a server can remove the login guard, for example. The README lists the [known limitations](README.md#known-limitations).
 
@@ -64,11 +69,13 @@ The finder looks at four things. The wait and how well the server suits the work
 
 ## How it was tested
 
-- The tests send real requests to the API, and the API uses a real MongoDB that runs in memory. A fake database can't refuse a booking, so it couldn't test the most important rule.
-- Every test starts with an empty database, and every test file has its own.
+- The tests of the API send it real requests, and it uses a real MongoDB that runs in memory. A fake database can't refuse a booking, so it couldn't test the most important rule.
+- The tests of the website use it in a hidden browser, with the mouse and the keyboard, and look for the words a person would see. Behind it are the real API and the same kind of database.
+- Every test starts with an empty database or with the demo data, and every test file has a database of its own.
 - For the most important rule, 20 people send their bookings together. All 20 have different start and end times and share one half hour.
 - The formula of the slot finder is compared with scores worked out by hand.
-- Eight rules were broken on purpose, one at a time, in a copy of the project. A test had to fail each time. Otherwise the tests would be missing something.
+- Eight rules were broken on purpose, one at a time, in a copy of the project. A test had to fail each time. Otherwise the tests would be missing something. The same was done later with twelve newer rules and thirteen parts of the website. One of these, a page that is too wide for a phone, went unnoticed until its test was corrected.
+- A booking and the removal of its server were sent at the same moment 600 times. Before both sides looked a second time, 215 bookings stayed on a removed server. Now none does.
 
 ## Limits of this method
 

@@ -2,7 +2,7 @@
 # Build it from the login-guard folder: docker build -t envault-practice -f practice/Dockerfile .
 FROM debian:bookworm-slim
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends openssh-server curl ca-certificates procps \
+  && apt-get install -y --no-install-recommends openssh-server curl ca-certificates procps cron \
   && rm -rf /var/lib/apt/lists/* \
   && mkdir -p /run/sshd \
   && groupadd envault \
