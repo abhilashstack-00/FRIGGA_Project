@@ -1,7 +1,9 @@
-# Puts EnvBook online on Render: https://render.com/docs/blueprint-spec
+# Puts Envault online on Render: https://render.com/docs/blueprint-spec
 # One service builds the website and serves it together with the API.
 services:
   - type: web
+    # The old name of the project, because the website already runs under it. With another name,
+    # Render would make a second service instead of updating this one.
     name: envbook
     runtime: node
     plan: free

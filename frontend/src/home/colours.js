@@ -1,4 +1,4 @@
-// The EnvBook colours. One colour, one job. The pages have the same ones in styles.css.
+// The Envault colours. One colour, one job. The pages have the same ones in styles.css.
 export const COLOURS = {
   black: '#0a0a0a', // the page behind everything
   silver: '#bfccd3', // time that someone else has, the door, small text

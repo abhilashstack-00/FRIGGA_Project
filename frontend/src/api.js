@@ -1,7 +1,7 @@
 // Every request to the backend goes through this file.
 
 const BASE_URL = import.meta.env.VITE_API_URL || '';
-const TOKEN_KEY = 'envbook-token';
+const TOKEN_KEY = 'envault-token';
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),

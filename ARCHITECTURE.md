@@ -1,6 +1,6 @@
-# EnvBook architecture
+# Envault architecture
 
-EnvBook is a website where a team books its shared test servers. This page shows its parts, the data it stores and the requests it answers. To follow the code file by file, read [How it works](docs/HOW_IT_WORKS.md).
+Envault is a website where a team books its shared test servers. This page shows its parts, the data it stores and the requests it answers. To follow the code file by file, read [How it works](docs/HOW_IT_WORKS.md).
 
 ## The parts
 
@@ -10,7 +10,7 @@ flowchart LR
   website -->|"login token"| api["API<br/>Node.js and Express"]
   pipeline(["Deployment pipeline"]) --> script["deploy-check.mjs"]
   script -->|"deploy key"| api
-  testserver(["Test server"]) --> guard["envbook-guard"]
+  testserver(["Test server"]) --> guard["envault-guard"]
   guard -->|"server key"| api
   api --> database[("MongoDB")]
 ```
@@ -23,7 +23,7 @@ flowchart LR
 | Deploy check | `deploy-check.mjs` | Runs in a team's pipeline and asks the API whether a person may deploy |
 | Login guard | `login-guard` | Runs on a test server and asks the API who may log in |
 
-EnvBook never connects to the test servers. To EnvBook, a server is a name with a timetable. The deploy check works because the pipeline asks before it deploys, and the login guard because the server asks at every login.
+Envault never connects to the test servers. To Envault, a server is a name with a timetable. The deploy check works because the pipeline asks before it deploys, and the login guard because the server asks at every login.
 
 ## Inside the API
 
@@ -93,7 +93,7 @@ A booking stores the start of every half hour it covers. 2:00 to 3:30 becomes `[
 
 A log entry isn't linked to the user or the server. It copies their names, so it still says the same thing after a server has been removed.
 
-MongoDB gives every collection an index on `_id`. EnvBook adds twelve more:
+MongoDB gives every collection an index on `_id`. Envault adds twelve more:
 
 | Collection | Index | What it is for |
 |---|---|---|
@@ -162,8 +162,8 @@ Errors look like `{ "message": "..." }` with a matching status: 400 for bad inpu
 | The database can't be reached at the start | The API prints the reason and stops |
 | The database stops later | Requests fail after about 5 seconds with a general message. The details are only printed on the server |
 | An entry can't be added to the log | The booking stays, and the server prints which action is missing |
-| EnvBook doesn't answer a pipeline | The deploy check stops the deployment |
-| EnvBook doesn't answer a test server | The login guard refuses new logins. Open sessions stay open, and an admin can still log in |
+| Envault doesn't answer a pipeline | The deploy check stops the deployment |
+| Envault doesn't answer a test server | The login guard refuses new logins. Open sessions stay open, and an admin can still log in |
 | The API restarts | The count of failed logins starts again. On a laptop without a `JWT_SECRET`, everyone also has to log in again |
 | Two copies of the API run for a moment, as they can during an update | The unique indexes still allow one booking per slot and one log entry per number |
 

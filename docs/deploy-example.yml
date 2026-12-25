@@ -1,7 +1,7 @@
-# An example for the project you deploy, not for EnvBook itself.
+# An example for the project you deploy, not for Envault itself.
 # Copy this file to .github/workflows/ there, and copy deploy-check.mjs to its main folder.
-# In that repository's settings, add the variable ENVBOOK_URL and the secret ENVBOOK_DEPLOY_KEY.
-# The key must be the same as DEPLOY_KEY on the EnvBook server.
+# In that repository's settings, add the variable ENVAULT_URL and the secret ENVAULT_DEPLOY_KEY.
+# The key must be the same as DEPLOY_KEY on the Envault server.
 name: Deploy to Staging
 
 on: workflow_dispatch # started by hand, from the Actions tab
@@ -13,11 +13,11 @@ jobs:
       - uses: actions/checkout@v7
 
       # GitHub says who started this, so the command only needs the name of the server.
-      - name: Ask EnvBook who has Staging
+      - name: Ask Envault who has Staging
         run: node deploy-check.mjs Staging
         env:
-          ENVBOOK_URL: ${{ vars.ENVBOOK_URL }}
-          ENVBOOK_DEPLOY_KEY: ${{ secrets.ENVBOOK_DEPLOY_KEY }}
+          ENVAULT_URL: ${{ vars.ENVAULT_URL }}
+          ENVAULT_DEPLOY_KEY: ${{ secrets.ENVAULT_DEPLOY_KEY }}
           TZ: Asia/Kolkata # the timezone of the times in the message
 
       # GitHub skips this if the check above ended with an error.

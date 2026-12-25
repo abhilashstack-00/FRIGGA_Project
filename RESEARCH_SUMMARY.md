@@ -1,10 +1,10 @@
-# EnvBook research summary
+# Envault research summary
 
-This page sums up what others have written about shared test servers, what the tests of EnvBook showed, and what is still unknown. [METHODOLOGY.md](METHODOLOGY.md) explains how the project was designed and tested, and [PROTOCOL.md](PROTOCOL.md) how to repeat the tests.
+This page sums up what others have written about shared test servers, what the tests of Envault showed, and what is still unknown. [METHODOLOGY.md](METHODOLOGY.md) explains how the project was designed and tested, and [PROTOCOL.md](PROTOCOL.md) how to repeat the tests.
 
 ## The question
 
-Can a small website stop people from overwriting each other's work on shared test servers? EnvBook tries it with two rules. The database refuses bookings that overlap, and a deployment only goes ahead if the person has the server booked at that moment.
+Can a small website stop people from overwriting each other's work on shared test servers? Envault tries it with two rules. The database refuses bookings that overlap, and a deployment only goes ahead if the person has the server booked at that moment.
 
 ## What others have written
 
@@ -26,11 +26,11 @@ None of them counts how often one person overwrites another person's work.
 | [branch-deploy](https://github.com/github/branch-deploy/blob/main/docs/locks.md), an add-on by GitHub | A comment locks an environment, and other people's deployments are stopped until it is unlocked | The lock has no end time, so someone has to remember to remove it |
 | [Golive](https://marketplace.atlassian.com/apps/1212239/golive-environment-planning-deployment-tracking-for-jira), a paid add-on for Jira | It handles bookings, points out conflicts and tracks deployments | It needs Jira. Its page doesn't say that it can stop a deployment |
 
-So booking tools exist, and so do locks for deployments. EnvBook joins the two. The check before a deployment looks at who has booked the server at that moment, and a booking ends by itself.
+So booking tools exist, and so do locks for deployments. Envault joins the two. The check before a deployment looks at who has booked the server at that moment, and a booking ends by itself.
 
 ## Ideas from published work
 
-| Source | Idea | Where EnvBook uses it |
+| Source | Idea | Where Envault uses it |
 |---|---|---|
 | C.-L. Hwang and K. Yoon, [Multiple Attribute Decision Making](https://link.springer.com/book/10.1007/978-3-642-48318-9), 1981 | TOPSIS ranks options by how far they are from an ideal best and an ideal worst | The slot finder |
 | M. S. García-Cascales and M. T. Lamata, [On rank reversal and TOPSIS method](https://agris.fao.org/search/en/records/65df69900f3e94b9e5d84971), 2012 | With TOPSIS, a new option can change the order of the others | The fixed limits in the slot finder |
@@ -83,7 +83,7 @@ The script that measured this used a temporary database and isn't in the reposit
 
 ## What is still unknown
 
-- No team has used EnvBook in its daily work, so nobody knows yet how much lost work it prevents. The past bookings in the demo are made up.
+- No team has used Envault in its daily work, so nobody knows yet how much lost work it prevents. The past bookings in the demo are made up.
 - The deploy check was only run from a terminal. It hasn't run in a real GitHub pipeline.
 - The weights of the slot finder are a choice. Real bookings could show that other weights suit people better.
 - The speed was measured on one laptop with one request at a time. Nobody has tried it online with many people.

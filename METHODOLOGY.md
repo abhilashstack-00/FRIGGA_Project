@@ -1,29 +1,29 @@
-# EnvBook methodology
+# Envault methodology
 
-This page explains how EnvBook was designed and tested, and why these methods were chosen. The results are in [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md). The steps to repeat the tests are in [PROTOCOL.md](PROTOCOL.md).
+This page explains how Envault was designed and tested, and why these methods were chosen. The results are in [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md). The steps to repeat the tests are in [PROTOCOL.md](PROTOCOL.md).
 
 ## What can go wrong
 
-EnvBook has to handle these cases. Each one has at least one automated test in `backend/test`.
+Envault has to handle these cases. Each one has at least one automated test in `backend/test`.
 
-| Case | What EnvBook does | Tested in |
+| Case | What Envault does | Tested in |
 |---|---|---|
 | Two people book overlapping times at the same moment | The database accepts one booking and refuses the other | `bookings.test.js` |
 | Someone deploys to a server that another person has | The deploy check ends with an error, and that stops the pipeline | `deployChecks.test.js` |
-| EnvBook doesn't answer during a deployment | The deployment is stopped, because nobody can say who has the server | `deployChecks.test.js` |
+| Envault doesn't answer during a deployment | The deployment is stopped, because nobody can say who has the server | `deployChecks.test.js` |
 | Someone edits or removes an old log entry | The check finds the first entry that doesn't fit | `log.test.js` |
 | Someone rewrites the whole log | A fingerprint that was written down earlier can't be found any more | `log.test.js` |
 | The slot finder suggests a time that the booking rules don't allow | It uses the same limits as a booking. If someone else takes the slot first, the booking is refused as usual | `suggestions.test.js` |
 | Someone guesses a password | The account is locked for 15 minutes after 10 wrong tries | `auth.test.js` |
 | Someone tries to sign up as an admin | The role in the request is ignored | `auth.test.js` |
 | Several people use one invite link at the same moment | The database accepts one account and refuses the others | `invites.test.js` |
-| Someone logs in to a server that another person has | EnvBook gives the server only the key of the person with the booking | `serverAccess.test.js` |
+| Someone logs in to a server that another person has | Envault gives the server only the key of the person with the booking | `serverAccess.test.js` |
 
 Some cases stay open. Someone with full control of a server can remove the login guard, for example. The README lists the [known limitations](README.md#known-limitations).
 
 ## How the methods were chosen
 
-The last row of each table is what EnvBook uses. [How it works](docs/HOW_IT_WORKS.md) explains each method with the code.
+The last row of each table is what Envault uses. [How it works](docs/HOW_IT_WORKS.md) explains each method with the code.
 
 ### Stopping overlaps
 
@@ -41,7 +41,7 @@ The last row of each table is what EnvBook uses. [How it works](docs/HOW_IT_WORK
 | Trust people to look at the board | Nothing stops a person who forgets |
 | Let someone approve each deployment | GitHub can do this, but a person has to be there and has to know who is using the server |
 | Lock the server by hand | GitHub's [branch-deploy](https://github.com/github/branch-deploy/blob/main/docs/locks.md) can do this. The lock has no end time, so someone has to remember to remove it |
-| **Check the booking** | The pipeline asks EnvBook, and a booking ends by itself. It only works in a pipeline that runs the check |
+| **Check the booking** | The pipeline asks Envault, and a booking ends by itself. It only works in a pipeline that runs the check |
 
 ### Ranking the free slots
 
@@ -72,6 +72,6 @@ The finder looks at four things. The wait and how well the server suits the work
 
 ## Limits of this method
 
-- The tests show that the code follows its rules. They can't show that EnvBook saves a team any time. That needs real users, and PROTOCOL.md has [a plan for such a trial](PROTOCOL.md#part-2-a-trial-with-a-real-team).
+- The tests show that the code follows its rules. They can't show that Envault saves a team any time. That needs real users, and PROTOCOL.md has [a plan for such a trial](PROTOCOL.md#part-2-a-trial-with-a-real-team).
 - The code and its tests come from the same hands, so both could contain the same wrong idea.
 - The background research was reading. Nobody was interviewed.

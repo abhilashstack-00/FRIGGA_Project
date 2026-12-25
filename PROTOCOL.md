@@ -1,4 +1,4 @@
-# EnvBook test protocol
+# Envault test protocol
 
 Follow these steps to repeat the results in [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md). Part 1 takes about 20 minutes on a laptop. Part 2 is a plan for a trial with a real team, which nobody has done yet.
 
@@ -91,19 +91,19 @@ Do this and test 5 within an hour of `npm start`, because Priya's booking in the
 | Priya, Staging | `ALLOWED`, because Priya has it now | 0 |
 | Rahul, Staging | `STOPPED`, with Priya's name and the end of the booking | 1 |
 | Priya, QA 2 | `STOPPED`, because nobody has booked it | 1 |
-| Priya, Staging, without the backend | `STOPPED`, because EnvBook didn't answer | 1 |
+| Priya, Staging, without the backend | `STOPPED`, because Envault didn't answer | 1 |
 
 A pipeline goes on only if the exit code is 0.
 
 ## Part 2. A trial with a real team
 
-Part 1 shows that the rules work. It can't show whether EnvBook helps a team. This is a draft of a trial that could show it.
+Part 1 shows that the rules work. It can't show whether Envault helps a team. This is a draft of a trial that could show it.
 
 | | Plan |
 |---|---|
-| Question | Does a team lose less work on shared test servers when it uses EnvBook? |
+| Question | Does a team lose less work on shared test servers when it uses Envault? |
 | Who takes part | One team of at least five people who share at least two servers |
-| How long | Four weeks without EnvBook, then four weeks with it |
+| How long | Four weeks without Envault, then four weeks with it |
 | What is counted | Every time a person's work on a test server is overwritten or disturbed by someone else. The team writes this down in the same way in all eight weeks |
 | What else is noted | The usage page: bookings, hours used, hours given back and clashes stopped |
 | What counts as success | The number of cases falls by at least half. The team can choose another limit, but only before the first week |

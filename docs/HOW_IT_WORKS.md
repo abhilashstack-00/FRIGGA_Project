@@ -1,10 +1,10 @@
-# How EnvBook works
+# How Envault works
 
 Read this with the code open next to it. It takes the files in the order that makes them easiest to follow.
 
 ## The app in one paragraph
 
-A team shares a few test servers. EnvBook shows who has each one and lets people book time on them. The React frontend asks the Express API for the board every 30 seconds. The API reads and writes MongoDB, and MongoDB itself refuses any booking that overlaps another. On top of that, EnvBook suggests slots, stops deployments by people who don't have the server, and keeps a log of everything that happens.
+A team shares a few test servers. Envault shows who has each one and lets people book time on them. The React frontend asks the Express API for the board every 30 seconds. The API reads and writes MongoDB, and MongoDB itself refuses any booking that overlaps another. On top of that, Envault suggests slots, stops deployments by people who don't have the server, and keeps a log of everything that happens.
 
 ## What happens when you click "Book"
 
@@ -55,16 +55,16 @@ Both are in `bookingService.js`, and both change the booking with a single `find
 
 ## How the deploy check works
 
-A pipeline is a list of steps that a tool such as GitHub Actions runs to put new code on a server. If a step ends with an error, the steps after it don't run. EnvBook uses that.
+A pipeline is a list of steps that a tool such as GitHub Actions runs to put new code on a server. If a step ends with an error, the steps after it don't run. Envault uses that.
 
 1. The pipeline runs `deploy-check.mjs` with the name of the server, before the step that deploys.
 2. The script sends `POST /api/deploy-checks` with the server, the person and the deploy key. On GitHub, the person is whoever started the pipeline.
 3. `deployService.js` looks for a booking on that server that is running now. If it belongs to that person, the answer is 200. If someone else has the server, or nobody booked it, the answer is 409.
 4. For anything but a 200, the script prints the reason and ends with exit code 1. That stops the pipeline.
 
-**Why a key and not a login?** A pipeline isn't a person, so it has no password. It sends a secret key that only EnvBook and the pipeline know. The key opens nothing except this one check.
+**Why a key and not a login?** A pipeline isn't a person, so it has no password. It sends a secret key that only Envault and the pipeline know. The key opens nothing except this one check.
 
-**What if EnvBook is down?** Then the script stops the deployment. It can't know who has the server, and letting everyone through would be a guess.
+**What if Envault is down?** Then the script stops the deployment. It can't know who has the server, and letting everyone through would be a guess.
 
 ## How the login guard works
 
@@ -79,7 +79,7 @@ The deploy check only covers pipelines. The login guard covers people who log in
 
 **Why does the guard also run every minute?** SSH only asks at the login. Someone who is already in would otherwise stay after their booking ends.
 
-**Why the word `nobody`, and not an empty answer?** An empty page could also be a mistake somewhere on the way. The guard only ends sessions when EnvBook clearly said who may stay.
+**Why the word `nobody`, and not an empty answer?** An empty page could also be a mistake somewhere on the way. The guard only ends sessions when Envault clearly said who may stay.
 
 ## How a slot is suggested
 

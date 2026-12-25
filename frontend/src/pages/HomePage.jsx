@@ -108,7 +108,7 @@ export function HomePage() {
   return (
     <div className={isStill ? 'home home-still' : 'home'} ref={page}>
       <header>
-        <a className="name" href="#door" onClick={goTo('door')}>EnvBook</a>
+        <a className="name" href="#door" onClick={goTo('door')}>Envault</a>
         <nav>
           <a href="#how" onClick={goTo('how')}>How it works</a>
           <a href="#key" onClick={goTo('key')}>Try a key</a>
@@ -129,9 +129,9 @@ export function HomePage() {
         <section id="door" tabIndex={-1}>
           {still('door')}
           <div className="words">
-            <h1>EnvBook</h1>
+            <h1>Envault</h1>
             <p>Shared Development Environment Management System</p>
-            <p>A team shares a few test servers. EnvBook gives each server to one person at a time.</p>
+            <p>A team shares a few test servers. Envault gives each server to one person at a time.</p>
             {!isStill && <p className="hint">Scroll to walk up to the door</p>}
           </div>
         </section>
@@ -252,7 +252,7 @@ export function HomePage() {
           <div className="words">
             <h2>Guard your <br />deployments</h2>
             <p>
-              Before new code goes to a server, the pipeline asks EnvBook who has booked it. It stops
+              Before new code goes to a server, the pipeline asks Envault who has booked it. It stops
               everybody else.
             </p>
             <Choice legend="Who deploys to Staging" options={DEPLOYMENTS} value={person} onChange={setPerson} />

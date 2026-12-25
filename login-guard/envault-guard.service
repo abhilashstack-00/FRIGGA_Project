@@ -1,0 +1,6 @@
+[Unit]
+Description=End SSH sessions of people whose Envault booking is over
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/envault-guard close-sessions

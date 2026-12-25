@@ -29,7 +29,7 @@ export function AuthPage({ mode }) {
 
   return (
     <main className="auth-page">
-      <Link to="/" className="brand">EnvBook</Link>
+      <Link to="/" className="brand">Envault</Link>
       <img className="auth-door" src="/stills/door.webp" alt="" width="900" height="900" />
       {isRegister && !inviteToken ? (
         <div className="auth-form">

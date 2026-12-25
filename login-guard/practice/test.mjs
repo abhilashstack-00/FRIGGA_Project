@@ -1,6 +1,6 @@
 // Tries the login guard with real SSH logins, on a practice server in Docker.
 //
-//   docker build -t envbook-practice -f practice/Dockerfile .
+//   docker build -t envault-practice -f practice/Dockerfile .
 //   node practice/test.mjs
 //
 // Start a fresh backend with its demo data first: in it, Priya has Staging right now.
@@ -13,9 +13,9 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-const PORT = process.env.ENVBOOK_PORT || 5000;
+const PORT = process.env.ENVAULT_PORT || 5000;
 const SSH_PORT = '2222';
-const SERVER = 'envbook-practice-test';
+const SERVER = 'envault-practice-test';
 const PASSWORD = 'demo-password'; // of the demo accounts, see backend/src/seed/demoData.js
 
 async function api(method, path, { token, body } = {}) {
@@ -30,7 +30,7 @@ async function api(method, path, { token, body } = {}) {
 }
 const logIn = async (email) => (await api('POST', '/auth/login', { body: { email, password: PASSWORD } })).token;
 
-const folder = await mkdtemp(join(tmpdir(), 'envbook-guard-'));
+const folder = await mkdtemp(join(tmpdir(), 'envault-guard-'));
 const keyFile = (name) => join(folder, name);
 
 async function makeSshKey(name) {
@@ -79,14 +79,14 @@ try {
   await run('docker', [
     'run', '--detach', '--name', SERVER, '--publish', `127.0.0.1:${SSH_PORT}:22`,
     '--add-host', 'host.docker.internal:host-gateway',
-    '--env', `ENVBOOK_URL=http://host.docker.internal:${PORT}`, '--env', `ENVBOOK_SERVER_KEY=${accessKey}`,
-    'envbook-practice',
+    '--env', `ENVAULT_URL=http://host.docker.internal:${PORT}`, '--env', `ENVAULT_SERVER_KEY=${accessKey}`,
+    'envault-practice',
   ]);
   for (let tries = 0; !(await run('docker', ['logs', SERVER])).stdout.includes('is ready'); tries += 1) {
     assert.ok(tries < 30, 'The practice server did not start. Look at: docker logs');
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  // The admin isn't in the envbook group, and keeps a normal key file.
+  // The admin isn't in the envault group, and keeps a normal key file.
   await inServer('install', '-d', '-o', 'admin', '-m', '700', '/home/admin/.ssh');
   await inServer('sh', '-c', `echo '${adminKey}' > /home/admin/.ssh/authorized_keys`);
   // Someone could try to leave their own key behind for later.
@@ -100,18 +100,18 @@ try {
   await check("Priya's key doesn't open Rahul's account", () => refused('rahul', 'priya'));
   await check('the admin gets in without a booking', () => allowed('admin'));
   await check("people on the server can't read its login key", () =>
-    assert.rejects(ssh('priya', 'cat /etc/envbook-guard.conf'), /Permission denied/));
+    assert.rejects(ssh('priya', 'cat /etc/envault-guard.conf'), /Permission denied/));
 
-  await check('without EnvBook, only the admin can log in, and open sessions stay', async () => {
+  await check('without Envault, only the admin can log in, and open sessions stay', async () => {
     const { session } = await openSession('priya');
-    await inServer('sed', '-i.bak', 's/^ENVBOOK_URL=.*/ENVBOOK_URL=http:\\/\\/localhost:9/', '/etc/envbook-guard.conf');
+    await inServer('sed', '-i.bak', 's/^ENVAULT_URL=.*/ENVAULT_URL=http:\\/\\/localhost:9/', '/etc/envault-guard.conf');
     await refused('priya');
     await allowed('admin');
-    await assert.rejects(inServer('envbook-guard', 'close-sessions'));
+    await assert.rejects(inServer('envault-guard', 'close-sessions'));
     assert.equal(session.exitCode, null);
     session.kill();
-    await inServer('mv', '/etc/envbook-guard.conf.bak', '/etc/envbook-guard.conf');
-    await inServer('chown', 'root:envbook-guard', '/etc/envbook-guard.conf');
+    await inServer('mv', '/etc/envault-guard.conf.bak', '/etc/envault-guard.conf');
+    await inServer('chown', 'root:envault-guard', '/etc/envault-guard.conf');
     await allowed('priya');
   });
 

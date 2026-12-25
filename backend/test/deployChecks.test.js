@@ -111,15 +111,15 @@ test('the script ends with 0 when allowed and 1 in every other case', async (t) 
   const run = (args, settings) => new Promise((resolve) => {
     const address = `http://localhost:${listener.address().port}/`;
     execFile(process.execPath, ['../deploy-check.mjs', ...args], {
-      env: { ...process.env, GITHUB_ACTOR: '', ENVBOOK_URL: address, ...settings },
+      env: { ...process.env, GITHUB_ACTOR: '', ENVAULT_URL: address, ...settings },
     }, (error, stdout, stderr) => resolve({ code: error?.code ?? 0, text: stdout + stderr }));
   });
 
   const [allowed, stopped, wrongKey, unreachable, missing] = await Promise.all([
     run(['Staging', 'priya@example.com']),
     run(['Staging', 'rahul@example.com']),
-    run(['Staging', 'priya@example.com'], { ENVBOOK_DEPLOY_KEY: 'wrong' }),
-    run(['Staging', 'priya@example.com'], { ENVBOOK_URL: 'http://localhost:1' }),
+    run(['Staging', 'priya@example.com'], { ENVAULT_DEPLOY_KEY: 'wrong' }),
+    run(['Staging', 'priya@example.com'], { ENVAULT_URL: 'http://localhost:1' }),
     run(['Staging']),
   ]);
   assert.deepEqual([allowed.code, stopped.code, wrongKey.code, unreachable.code, missing.code], [0, 1, 1, 1, 1]);

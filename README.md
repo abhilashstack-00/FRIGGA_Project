@@ -1,10 +1,10 @@
-# EnvBook
+# Envault: Shared Development Environment Management System
 
 Book time on your team's shared test servers.
 
-**Website:** [envbook.onrender.com](https://envbook.onrender.com). It needs about a minute to start if nobody has used it for a while.
+**Website:** [envbook.onrender.com](https://envbook.onrender.com). It needs about a minute to start if nobody has used it for a while. The address still has the project's old name, EnvBook, and so does one of the older pictures below.
 
-Teams often share a few test servers. Two people deploy to the same one, overwrite each other's work, and nobody knows who is using what. EnvBook shows who has each server and until when, and makes sure two people can't book the same time.
+Teams often share a few test servers. Two people deploy to the same one, overwrite each other's work, and nobody knows who is using what. Envault shows who has each server and until when, and makes sure two people can't book the same time.
 
 ![The board, with each server's bookings on a timeline, the booking form and the user's own bookings](docs/screenshots/board.png)
 
@@ -16,7 +16,7 @@ Teams often share a few test servers. Two people deploy to the same one, overwri
 - **Automatic release:** a server is free again as soon as its booking ends.
 - **Release early:** finished sooner? Give the server back, and someone else can book the rest of the time.
 - **Extend:** add 30 minutes to a booking, as long as nobody has the server next and it stays within 12 hours.
-- **Slot suggestions:** say what you need a server for, and EnvBook suggests up to three servers, each with a score and the reasons for it.
+- **Slot suggestions:** say what you need a server for, and Envault suggests up to three servers, each with a score and the reasons for it.
 - **Deploy check:** one command in your pipeline stops a deployment unless the person who started it has the server booked.
 - **Login guard:** on a Linux test server, only the person who has it booked can log in with SSH. See [login-guard](login-guard/README.md).
 - **Usage page:** the last 28 days in numbers: hours used per server, busy hours, hours given back early and clashes stopped.
@@ -53,7 +53,7 @@ If someone edits an old entry in the log, the check finds it. Here one was chang
 
 The React website asks an Express API for its data, and the API keeps it in MongoDB. Each booking stores the 30-minute slots it covers. A unique index on server + slot means MongoDB refuses a second active booking for any of them, so there is no gap between checking and saving.
 
-The idea grew out of my [restaurant reservation project](https://github.com/abhilashstack-00/Project-Restaurant_Reservation_System), which stops double bookings for fixed time slots. EnvBook is new code and handles bookings of any length.
+The idea grew out of my [restaurant reservation project](https://github.com/abhilashstack-00/Project-Restaurant_Reservation_System), which stops double bookings for fixed time slots. Envault is new code and handles bookings of any length.
 
 ## Documents
 
@@ -71,7 +71,7 @@ The idea grew out of my [restaurant reservation project](https://github.com/abhi
 
 All 70 automated tests pass. In ten rounds, 20 people sent overlapping bookings at the same moment, and only one booking was accepted each time. Without the unique index, all 20 were.
 
-No real team has used EnvBook yet. [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md) has all the results and says what they can't show.
+No real team has used Envault yet. [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md) has all the results and says what they can't show.
 
 ## Run it
 
@@ -104,7 +104,7 @@ node deploy-check.mjs Staging priya@example.com
 node deploy-check.mjs Staging rahul@example.com
 ```
 
-[docs/deploy-example.yml](docs/deploy-example.yml) shows it in a GitHub pipeline. For that, EnvBook has to be online with a `DEPLOY_KEY`, and people add their GitHub username on the Account page.
+[docs/deploy-example.yml](docs/deploy-example.yml) shows it in a GitHub pipeline. For that, Envault has to be online with a `DEPLOY_KEY`, and people add their GitHub username on the Account page.
 
 ### Try to cheat the activity log
 
@@ -126,9 +126,9 @@ This changes a name in an old entry, directly in the demo database. **Check the 
 
 ### Put it online
 
-[render.yaml](render.yaml) tells [Render](https://render.com) how to run EnvBook on its free plan. One service builds the website and serves it together with the API, so both have the same address.
+[render.yaml](render.yaml) tells [Render](https://render.com) how to run Envault on its free plan. One service builds the website and serves it together with the API, so both have the same address.
 
-1. In MongoDB Atlas, create a database user for EnvBook and copy the connection string. Add the database name `envbook` after the `/`.
+1. In MongoDB Atlas, create a database user for Envault and copy the connection string. Add the database name `envault` after the `/`.
 2. In Render, choose **New**, then **Blueprint**, and pick this repository. Paste the connection string as `MONGO_URI`. Render makes up `JWT_SECRET` and `DEPLOY_KEY` itself.
 3. Make the first admin from your own computer, as in step 3 [above](#use-a-real-mongodb), with the same connection string in `backend/.env`. Log in on the site, add your servers and invite your team from the People page.
 
@@ -144,14 +144,14 @@ npm test
 ## Known limitations
 
 - The deploy check only works in a pipeline that runs it. Someone can take it out of the pipeline, and without the [login guard](login-guard/README.md) they can also copy files to the server by hand.
-- All pipelines share one deploy key, and EnvBook doesn't check that a GitHub username is really yours.
+- All pipelines share one deploy key, and Envault doesn't check that a GitHub username is really yours.
 - The slot finder compares words, not meaning. "Load run" and "stress test" are different work to it. The weights are our own choice. It only looks at the day shown on the board.
 - Someone who can write to the database could rewrite the whole log. Only a fingerprint that was saved somewhere else shows this.
 - The board can be up to 30 seconds behind.
 - Bookings start and end on the hour or half hour. Timezones with a 15 or 45 minute offset, such as Nepal's, don't line up with this.
 - There is no cap on bookings per person.
 - An account can't be closed in the app. When someone leaves the team, it has to be deleted from the database.
-- Everyone on one EnvBook shares one board. Two teams that shouldn't see each other's bookings need one each.
+- Everyone on one Envault shares one board. Two teams that shouldn't see each other's bookings need one each.
 - There is no password reset.
 - An account is locked for 15 minutes after 10 failed logins. This stops password guessing, but someone could also lock another person out on purpose. The count is kept in memory, so a restart clears it.
 - The login token is kept in `localStorage`, so a script injected into the page could read it.

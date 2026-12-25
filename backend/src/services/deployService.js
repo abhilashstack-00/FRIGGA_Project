@@ -19,11 +19,11 @@ export function isDeployKey(key) {
 export async function checkDeployment({ serverName, person }) {
   const server = await TestServer.findOne({ name: serverName, isActive: true })
     .collation({ locale: 'en', strength: 2 }); // the same rule as the unique index: "staging" is "Staging"
-  if (!server) throw new ApiError(404, `EnvBook has no server called ${serverName}.`);
+  if (!server) throw new ApiError(404, `Envault has no server called ${serverName}.`);
 
   const user = await User.findOne(person.includes('@') ? { email: person } : { githubUsername: person });
   if (!user) {
-    throw new ApiError(404, `EnvBook doesn't know ${person}. Add your GitHub username on your account page.`);
+    throw new ApiError(404, `Envault doesn't know ${person}. Add your GitHub username on your account page.`);
   }
 
   const now = new Date();

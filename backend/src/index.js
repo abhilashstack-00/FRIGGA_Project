@@ -11,7 +11,7 @@ async function start() {
     const { DEMO_DATABASE_PORT, startMemoryDatabase } = await import('./config/memoryDatabase.js');
     const { addDemoData } = await import('./seed/demoData.js');
     const memoryServer = await startMemoryDatabase(DEMO_DATABASE_PORT);
-    await connectDatabase(memoryServer.getUri('envbook'));
+    await connectDatabase(memoryServer.getUri('envault'));
     await addDemoData();
     console.log('No MONGO_URI set: using an in-memory MongoDB with demo data.');
   }

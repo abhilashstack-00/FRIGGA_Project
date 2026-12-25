@@ -5,7 +5,7 @@ export function Header() {
   const { user, logout } = useAuth();
   return (
     <header className="header">
-      <span className="brand">EnvBook</span>
+      <span className="brand">Envault</span>
       <nav>
         <NavLink to="/" end>Board</NavLink>
         <NavLink to="/usage">Usage</NavLink>

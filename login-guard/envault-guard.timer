@@ -1,5 +1,5 @@
 [Unit]
-Description=Run the EnvBook login guard every minute
+Description=Run the Envault login guard every minute
 
 [Timer]
 OnCalendar=minutely

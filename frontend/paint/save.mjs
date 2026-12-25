@@ -55,7 +55,7 @@ const server = await createServer({
 });
 await server.listen();
 
-const profile = await mkdtemp(join(tmpdir(), 'envbook-paint-'));
+const profile = await mkdtemp(join(tmpdir(), 'envault-paint-'));
 const browser = spawn(BROWSERS.find(existsSync), [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank',
 ], { stdio: 'ignore' });

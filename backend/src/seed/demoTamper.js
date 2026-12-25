@@ -9,7 +9,7 @@ import { LogEntry } from '../models/LogEntry.js';
 const SWAPPED = { Priya: 'Rahul', Rahul: 'Priya' };
 
 try {
-  await mongoose.connect(`mongodb://127.0.0.1:${DEMO_DATABASE_PORT}/envbook`, {
+  await mongoose.connect(`mongodb://127.0.0.1:${DEMO_DATABASE_PORT}/envault`, {
     autoIndex: false,
     serverSelectionTimeoutMS: 3000,
   });
