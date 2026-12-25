@@ -2,7 +2,7 @@
 
 Book time on your team's shared test servers.
 
-**Website:** [envbook.onrender.com](https://envbook.onrender.com). It needs about a minute to start if nobody has used it for a while. The address still has the project's old name, EnvBook, and so does one of the older pictures below.
+**Website:** [envault-app.onrender.com](https://envault-app.onrender.com). It needs about a minute to start if nobody has used it for a while. The project was called EnvBook before, and one of the older pictures below still shows that name.
 
 Teams often share a few test servers. Two people deploy to the same one, overwrite each other's work, and nobody knows who is using what. Envault shows who has each server and until when, and makes sure two people can't book the same time.
 
