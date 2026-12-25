@@ -28,7 +28,7 @@ npm ci
 2. Go to the website with `cd ../frontend`. Run `npm ci`, and then `npm test`. These tests need Edge or Chrome, because they click through the website in a hidden browser window.
 3. Go back with `cd ../backend`.
 
-**Expected:** step 1 ends with `tests 78`, `pass 78` and `fail 0`. This takes about 15 seconds, and longer the first time. Step 2 ends with `tests 9`, `pass 9` and `fail 0` after about half a minute.
+**Expected:** step 1 ends with `tests 86`, `pass 86` and `fail 0`. This takes about 15 seconds, and longer the first time. Step 2 ends with `tests 11`, `pass 11` and `fail 0` after about half a minute.
 
 ### Test 2. Twenty people book at the same moment
 

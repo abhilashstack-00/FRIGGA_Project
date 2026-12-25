@@ -116,13 +116,14 @@ MongoDB gives every collection an index on `_id`. Envault adds twelve more:
 
 ## API
 
-Every route except health, register and login needs an `Authorization: Bearer <token>` header. The deploy check takes the deploy key in place of the token, and the login guard takes the server's login key.
+Every route except health, register, login and the demo needs an `Authorization: Bearer <token>` header. The deploy check takes the deploy key in place of the token, and the login guard takes the server's login key.
 
 | Method and path | Who | What it does |
 |---|---|---|
 | `GET /api/health` | Anyone | Shows the API is running |
 | `POST /api/auth/register` | Anyone with an invite link | Creates a developer account |
 | `POST /api/auth/login` | Anyone | Returns a token |
+| `POST /api/demo` | Anyone, only with `DEMO_MODE` | Makes a guest account and returns a token |
 | `GET /api/auth/me` | Logged in | The current user |
 | `PATCH /api/auth/me` | Logged in | Saves your GitHub username and SSH key |
 | `GET /api/board?from=&to=` | Logged in | Every server's status and bookings |

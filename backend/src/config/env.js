@@ -15,6 +15,8 @@ if (isProduction) {
 }
 
 export const env = {
+  // The public demo: visitors come in without an account, and all data is made up. See demoService.js.
+  isDemo: process.env.DEMO_MODE === 'true',
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGO_URI || null,
   // In development a random secret is fine. It only means a restart logs everyone out.

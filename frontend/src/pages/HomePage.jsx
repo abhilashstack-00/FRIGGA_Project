@@ -7,6 +7,7 @@ import {
 } from '../home/day.js';
 import { findTimes, WORK } from '../home/finder.js';
 import { TimeStrip } from '../home/TimeStrip.jsx';
+import { IS_DEMO } from '../demo.js';
 import '../home/home.css';
 
 const SERVER_NAMES = SERVERS.map(({ name }) => name);
@@ -14,6 +15,7 @@ const DEPLOYMENTS = ['Priya deploys', 'Rahul deploys'];
 const ENTRIES = 28; // as many as there are bolts around the door
 const EXAMPLE_ENTRY = 17; // the entry that the button changes
 const BUSIEST = Math.max(...HOURS_USED);
+const ENTRANCE = IS_DEMO ? { to: '/demo', text: 'Try the demo' } : { to: '/login', text: 'Log in' };
 
 // The walk needs a mouse and a few megabytes. Everybody else gets still pictures instead.
 const canWalk = () => window.matchMedia('(pointer: fine)').matches && !navigator.connection?.saveData;
@@ -113,7 +115,7 @@ export function HomePage() {
           <a href="#how" onClick={goTo('how')}>How it works</a>
           <a href="#key" onClick={goTo('key')}>Try a key</a>
         </nav>
-        <Link to="/login" className="action">Log in</Link>
+        <Link to={ENTRANCE.to} className="action">{ENTRANCE.text}</Link>
       </header>
 
       {!isStill && (
@@ -195,7 +197,7 @@ export function HomePage() {
                 gold, and everybody else&apos;s is silver.
               </p>
               <div className="actions">
-                <Link to="/login" className="action gold">Log in</Link>
+                <Link to={ENTRANCE.to} className="action gold">{ENTRANCE.text}</Link>
                 <a className="action" href="#key" onClick={goTo('key')}>Make another key</a>
               </div>
               <p className="hint">Scroll on to see how it works</p>
@@ -308,9 +310,13 @@ export function HomePage() {
           {still('free')}
           <div className="words">
             <h2>Come in</h2>
-            <p>Log in to see the board of your team and to book your own time.</p>
-            <Link to="/login" className="action gold">Log in</Link>
-            <p>New here? An admin of your team can send you an invite link.</p>
+            <p>
+              {IS_DEMO
+                ? 'See the board of a made-up team, and book your own time. You need no account.'
+                : 'Log in to see the board of your team and to book your own time.'}
+            </p>
+            <Link to={ENTRANCE.to} className="action gold">{ENTRANCE.text}</Link>
+            {!IS_DEMO && <p>New here? An admin of your team can send you an invite link.</p>}
             <p className="hint">All bookings and numbers on this page are examples.</p>
           </div>
         </section>

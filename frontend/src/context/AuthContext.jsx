@@ -49,6 +49,7 @@ export function AuthProvider({ children }) {
     loadError,
     reload,
     logout,
+    enterDemo: async () => saveSession(await api.enterDemo()),
     login: async (details) => saveSession(await api.login(details)),
     register: async (details) => saveSession(await api.register(details)),
     saveAccount: async (changes) => setUser((await api.saveAccount(changes)).user),

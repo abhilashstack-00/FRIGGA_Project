@@ -1,10 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Header } from './components/Header.jsx';
+import { DemoNote } from './components/DemoNote.jsx';
 import { useAuth } from './context/AuthContext.jsx';
+import { IS_DEMO } from './demo.js';
 import { AccountPage } from './pages/AccountPage.jsx';
 import { ActivityPage } from './pages/ActivityPage.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
 import { BoardPage } from './pages/BoardPage.jsx';
+import { DemoPage } from './pages/DemoPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { PeoplePage } from './pages/PeoplePage.jsx';
 import { ServersPage } from './pages/ServersPage.jsx';
@@ -23,6 +26,16 @@ export function App() {
     );
   }
 
+  if (!user && IS_DEMO) {
+    return (
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/demo" element={<DemoPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
+
   // The keys make React start with an empty form when switching between the two.
   if (!user) {
     return (
@@ -37,6 +50,7 @@ export function App() {
   return (
     <>
       <Header />
+      {IS_DEMO && <DemoNote />}
       <main>
         <Routes>
           <Route path="/" element={<BoardPage />} />

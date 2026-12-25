@@ -10,6 +10,10 @@ const newUser = { name: 'Priya', email: 'priya@example.com', password: 'test-pas
 const signUp = async (details) =>
   api.post('/api/auth/register').send({ ...newUser, inviteToken: await createInviteToken(), ...details });
 
+test('only the demo lets people in without an account', async () => {
+  assert.equal((await api.post('/api/demo')).status, 404);
+});
+
 test('a new user can sign up, log in and load their account', async () => {
   assert.equal((await signUp()).status, 201);
 

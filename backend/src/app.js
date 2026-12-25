@@ -4,9 +4,11 @@ import cors from 'cors';
 import express from 'express';
 import { env } from './config/env.js';
 import { handleError, notFound } from './middleware/errors.js';
+import { limitDemoChanges } from './middleware/limitDemoChanges.js';
 import { authRoutes } from './routes/authRoutes.js';
 import { boardRoutes } from './routes/boardRoutes.js';
 import { bookingRoutes } from './routes/bookingRoutes.js';
+import { demoRoutes } from './routes/demoRoutes.js';
 import { deployRoutes } from './routes/deployRoutes.js';
 import { inviteRoutes } from './routes/inviteRoutes.js';
 import { logRoutes } from './routes/logRoutes.js';
@@ -27,6 +29,10 @@ app.use(cors({ origin: env.clientUrl }));
 app.use(express.json({ limit: '10kb' }));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+if (env.isDemo) {
+  app.use('/api', limitDemoChanges);
+  app.use('/api/demo', demoRoutes);
+}
 app.use('/api/auth', authRoutes);
 app.use('/api/board', boardRoutes);
 app.use('/api/bookings', bookingRoutes);

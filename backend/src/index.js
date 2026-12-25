@@ -1,6 +1,7 @@
 import { app } from './app.js';
 import { connectDatabase } from './config/database.js';
 import { env } from './config/env.js';
+import { resetDemo } from './services/demoService.js';
 
 async function start() {
   if (env.mongoUri) {
@@ -14,6 +15,10 @@ async function start() {
     await connectDatabase(memoryServer.getUri('envault'));
     await addDemoData();
     console.log('No MONGO_URI set: using an in-memory MongoDB with demo data.');
+  }
+  if (env.isDemo) {
+    await resetDemo();
+    console.log('Demo mode: visitors come in without an account.');
   }
   app.listen(env.port, (error) => {
     if (error) throw error;

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "pretest": "node ../backend/test/prepare.js",
     "test": "node --test \"test/**/*.test.js\"",
     "paint": "node paint/save.mjs"
   },

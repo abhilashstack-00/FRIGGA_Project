@@ -6,7 +6,7 @@ import { User } from '../models/User.js';
 import { record } from '../services/logService.js';
 import { slotsBetween, slotStart } from '../utils/slots.js';
 
-// Demo accounts for the in-memory development database only. All use this password.
+// For the in-memory development database only, because anyone can read it here.
 export const DEMO_PASSWORD = 'demo-password';
 
 // How busy each server was in the made-up weeks before today, and what for.
@@ -60,8 +60,8 @@ function sampleHistory(servers, people) {
   return bookings;
 }
 
-export async function addDemoData() {
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+export async function addDemoData({ password = DEMO_PASSWORD } = {}) {
+  const passwordHash = await bcrypt.hash(password, 10);
   const [asha, priya, rahul] = await User.create([
     { name: 'Asha Admin', email: 'admin@example.com', role: 'admin', passwordHash },
     { name: 'Priya', email: 'priya@example.com', serverAccount: 'priya', passwordHash },

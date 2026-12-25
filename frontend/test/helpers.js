@@ -15,7 +15,8 @@ process.env.NODE_ENV = 'development'; // with this, React reports mistakes in th
 
 const website = {
   root: fileURLToPath(new URL('..', import.meta.url)),
-  build: { outDir: 'node_modules/.website-to-test' }, // not "dist", because the backend would serve that
+  // Not "dist", because the backend would serve that. The demo is a different website, and both are tested at once.
+  build: { outDir: `node_modules/.website-to-test${process.env.DEMO_MODE ? '-demo' : ''}` },
   logLevel: 'error',
 };
 

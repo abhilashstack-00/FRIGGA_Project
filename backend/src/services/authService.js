@@ -19,7 +19,7 @@ export function publicUser(user) {
   };
 }
 
-function createToken(user) {
+export function createToken(user) {
   return jwt.sign({ sub: user.id }, env.jwtSecret, { algorithm: 'HS256', expiresIn: '7d' });
 }
 

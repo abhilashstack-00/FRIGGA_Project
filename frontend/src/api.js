@@ -53,6 +53,7 @@ async function request(path, { method = 'GET', body } = {}) {
 
 export const api = {
   register: (details) => request('/auth/register', { method: 'POST', body: details }),
+  enterDemo: () => request('/demo', { method: 'POST' }),
   login: (details) => request('/auth/login', { method: 'POST', body: details }),
   me: () => request('/auth/me'),
   saveAccount: (changes) => request('/auth/me', { method: 'PATCH', body: changes }),

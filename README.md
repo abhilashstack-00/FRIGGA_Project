@@ -71,7 +71,7 @@ The idea grew out of my [restaurant reservation project](https://github.com/abhi
 
 ## Test results
 
-All 87 automated tests pass, 78 for the API and 9 for the website. In ten rounds, 20 people sent overlapping bookings at the same moment, and only one booking was accepted each time. Without the unique index, all 20 were.
+All 97 automated tests pass, 86 for the API and 11 for the website. In ten rounds, 20 people sent overlapping bookings at the same moment, and only one booking was accepted each time. Without the unique index, all 20 were.
 
 No real team has used Envault yet. [RESEARCH_SUMMARY.md](RESEARCH_SUMMARY.md) has all the results and says what they can't show.
 
@@ -138,6 +138,16 @@ This changes a name in an old entry, directly in the demo database. **Check the 
 
 The free plan stops the service after 15 minutes without visitors. The next visit starts it again, which takes about a minute.
 
+### Put a demo online
+
+With `DEMO_MODE=true`, Envault is a public demo: visitors open the board with one click and need no account. Use a second service for it, never the one your team works with.
+
+1. Make another Render service from this repository, with the same settings as in [render.yaml](render.yaml).
+2. Add `DEMO_MODE` with the value `true`, and `TZ` with your time zone, such as `Asia/Kolkata`, so that the made-up team works during your day.
+3. Set `MONGO_URI`. The demo always uses the database `envault-demo`, whatever the address says, so it can be the same one.
+
+Every visitor is a guest with their own account, and can't be an admin. All data is deleted and made again when the service starts, and when someone comes in after more than an hour. To go straight to the board, link to `/demo`.
+
 ### Run the tests
 
 ```bash
@@ -165,6 +175,7 @@ npm test
 - An account can't be closed in the app. When someone leaves the team, it has to be deleted from the database.
 - Everyone on one Envault shares one board. Two teams that shouldn't see each other's bookings need one each.
 - There is no password reset.
+- In the demo, visitors see what other visitors write until the data is made again. All of them together can make 300 changes in 15 minutes, so one person could use these up.
 - An account is locked for 15 minutes after 10 failed logins. This stops password guessing, but someone could also lock another person out on purpose. The count is kept in memory, so a restart clears it.
 - The login token is kept in `localStorage`, so a script injected into the page could read it.
 
