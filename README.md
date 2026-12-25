@@ -4,7 +4,11 @@
 
 Book time on your team's shared test servers.
 
-**Try it:** [envault-demo.onrender.com/demo](https://envault-demo.onrender.com/demo). You need no account, and all people and bookings are made up. It needs about a minute to start if nobody has used it for a while. The project was called EnvBook before, and one of the older pictures below still shows that name.
+**Try it:** [envault-demo.onrender.com/demo](https://envault-demo.onrender.com/demo). You need no account, and all people and bookings are made up.
+
+**Website:** [envault-app.onrender.com](https://envault-app.onrender.com). This is the real one, and you need an account to book there.
+
+Both need about a minute to start if nobody has used them for a while. The project was called EnvBook before, and one of the older pictures below still shows that name.
 
 Teams often share a few test servers. Two people deploy to the same one, overwrite each other's work, and nobody knows who is using what. Envault shows who has each server and until when, and makes sure two people can't book the same time.
 
