@@ -1,5 +1,7 @@
 # Envault: Shared Development Environment Management System
 
+[![Tests](https://github.com/abhilashstack-00/envault/actions/workflows/tests.yml/badge.svg)](https://github.com/abhilashstack-00/envault/actions/workflows/tests.yml)
+
 Book time on your team's shared test servers.
 
 **Website:** [envault-app.onrender.com](https://envault-app.onrender.com). It needs about a minute to start if nobody has used it for a while. The project was called EnvBook before, and one of the older pictures below still shows that name.

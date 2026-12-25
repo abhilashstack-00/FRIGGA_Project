@@ -15,8 +15,8 @@ Follow these steps to repeat the results in [RESEARCH_SUMMARY.md](RESEARCH_SUMMA
 You need Git and Node.js 22 or newer. You don't need MongoDB, because the project downloads a temporary one the first time.
 
 ```bash
-git clone https://github.com/abhilashstack-00/FRIGGA_Project.git
-cd FRIGGA_Project/backend
+git clone https://github.com/abhilashstack-00/envault.git
+cd envault/backend
 npm ci
 ```
 
